@@ -2040,50 +2040,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* 4 KPIS GLOBALES DE REPORTES */}
-                  <div className="kpi-cards-grid">
-                    <div className="kpi-card">
-                      <div className="kpi-card-head">
-                        <span>Recaudación Total</span>
-                        <span className="kpi-icon"><IconTrendingUp size={16} /></span>
-                      </div>
-                      <strong className="kpi-main-val">
-                        {reportPeriod === 'hoy' ? 'S/ 3,248' : reportPeriod === 'semana' ? 'S/ 18,460' : 'S/ 74,920'}
-                      </strong>
-                      <span className="kpi-growth green">↑ +12.4% vs período ant.</span>
-                    </div>
-
-                    <div className="kpi-card">
-                      <div className="kpi-card-head">
-                        <span>Aforo Promedio</span>
-                        <span className="kpi-icon"><IconUsers size={16} /></span>
-                      </div>
-                      <strong className="kpi-main-val">68%</strong>
-                      <span className="kpi-growth green">Pico 20:00 h (85%)</span>
-                    </div>
-
-                    <div className="kpi-card">
-                      <div className="kpi-card-head">
-                        <span>Ticket Promedio</span>
-                        <span className="kpi-icon"><IconCreditCard size={16} /></span>
-                      </div>
-                      <strong className="kpi-main-val">S/ 58.00</strong>
-                      <span className="kpi-growth green">Por comensal</span>
-                    </div>
-
-                    <div className="kpi-card">
-                      <div className="kpi-card-head">
-                        <span>Garantías en Custodia</span>
-                        <span className="kpi-icon"><IconReceipt size={16} /></span>
-                      </div>
-                      <strong className="kpi-main-val">
-                        S/ {(activeReservations.length * 50) || 1200}
-                      </strong>
-                      <span className="kpi-growth green">0% No-Shows registrados</span>
-                    </div>
-                  </div>
-
-                  {/* CUADRÍCULA CON LOS REPORTES 1, 2 Y 4 */}
+                  {/* CUADRÍCULA CON LOS REPORTES 1, 2 Y 3 */}
                   <div className="reports-2x2-grid">
                     {/* REPORTE 1: VENTAS DIARIAS Y TENDENCIA SEMANAL */}
                     <div className="report-panel-card featured-wine">
@@ -2206,11 +2163,11 @@ export default function App() {
                       })()}
                     </div>
 
-                    {/* REPORTE 4: TICKET PROMEDIO Y AUDITORÍA DE RESERVAS */}
+                    {/* REPORTE 3: TICKET PROMEDIO Y AUDITORÍA DE RESERVAS */}
                     <div className="report-panel-card featured-blue" style={{ gridColumn: 'span 2' }}>
                       <div className="report-card-title-group">
                         <div>
-                          <h3>4. Reporte de Ticket Promedio y Auditoría</h3>
+                          <h3>3. Reporte de Ticket Promedio y Auditoría</h3>
                           <p>Rendimiento por mesa, garantías y efectividad de agenda.</p>
                         </div>
                       </div>
