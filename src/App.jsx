@@ -2245,36 +2245,6 @@ export default function App() {
                     </div>
                   </div>
 
-                      <div className="audit-metrics-grid">
-                        <div className="audit-metric-tile">
-                          <small>Ticket Promedio x Comensal</small>
-                          <strong>S/ 58.00</strong>
-                          <span style={{ fontSize: 11, color: '#16a34a' }}>Consumo estimado</span>
-                        </div>
-                        <div className="audit-metric-tile">
-                          <small>Depósito Garantía x Reserva</small>
-                          <strong>S/ 50.00</strong>
-                          <span style={{ fontSize: 11, color: '#7b6d60' }}>Deducible en cuenta</span>
-                        </div>
-                      </div>
-
-                      <div className="capacity-banner-box" style={{ marginBottom: 12 }}>
-                        <strong style={{ fontSize: 13, display: 'block', marginBottom: 6 }}>
-                          Canales de Abono de Garantía (Pasarela):
-                        </strong>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: '#5a4f47' }}>
-                          <span>📱 Yape (QR): <strong>65%</strong></span>
-                          <span>💳 Tarjeta: <strong>25%</strong></span>
-                          <span>📲 Plin: <strong>10%</strong></span>
-                        </div>
-                      </div>
-
-                      <div style={{ background: '#f8f4ec', padding: '10px 14px', borderRadius: 8, fontSize: 12, color: '#5c4d42', marginTop: 'auto' }}>
-                        <strong>✨ Auditoría Anti No-Show:</strong> El sistema de cobro de depósito previo redujo las inasistencias sin previo aviso a un <strong>0%</strong> durante el período actual.
-                      </div>
-                    </div>
-                  </div>
-
                   <footer className="admin-canvas-footer" style={{ marginTop: 10 }}>
                     <span>Reporte consolidado Saqsaykuy · Sincronizado en tiempo real</span>
                     <span>Unidad Didáctica: Frontend React · Evaluación Examen Parcial</span>
