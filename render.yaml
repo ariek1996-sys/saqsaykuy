@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: saqsaykuy
+    runtime: node
+    plan: free
+    branch: main
+    buildCommand: corepack enable && pnpm install && pnpm build
+    startCommand: pnpm start
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.0
