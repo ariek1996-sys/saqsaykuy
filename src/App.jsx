@@ -1800,33 +1800,13 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* CONTROLES DE FECHA Y HORARIO */}
-                  <div className="admin-date-bar">
-                    <label>
-                      Fecha a inspeccionar:
-                      <input
-                        type="date"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                      />
-                    </label>
-                    <div className="date-quick-chips">
-                      <button type="button" className={date === dateKey() ? 'active' : ''} onClick={() => setDate(dateKey())}>Hoy</button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const d = new Date();
-                          d.setDate(d.getDate() + 1);
-                          setDate(dateKey(d));
-                        }}
-                      >
-                        Mañana
-                      </button>
-                    </div>
-                    <span className="reservations-count-meta">
-                      {activeReservations.length} reservas confirmadas para el {prettyDate(date)}
-                    </span>
-                  </div>
+                  {/* COMPONENTE BÁSICO REUTILIZABLE 1: CALENDARIO INTERACTIVO */}
+                  <InteractiveCalendar
+                    date={date}
+                    onDateChange={setDate}
+                    activeCount={activeReservations.length}
+                    formattedDate={prettyDate(date)}
+                  />
 
                   {/* SELECTORES INTERACTIVOS DE TURNO Y ZONA */}
                   <div className="interactive-floor-toolbar">
@@ -2000,72 +1980,16 @@ export default function App() {
                       />
                     </div>
 
-                    {!filteredReservations.length ? (
-                      <div className="empty-agenda">
-                        <p>No se encontraron reservas con los filtros seleccionados.</p>
-                      </div>
-                    ) : (
-                      <div className="table-responsive-wrap">
-                        <div className="agenda-grid-header">
-                          <span>Horario</span>
-                          <span>Cliente</span>
-                          <span>Comensales</span>
-                          <span>Mesa / Zona</span>
-                          <span>Teléfono</span>
-                          <span>Acciones</span>
-                        </div>
-                        {filteredReservations.map((r) => {
-                          const tObj = TABLES.find((t) => t.id === Number(r.table));
-                          const isCancelled = r.status === 'cancelled';
-
-                          return (
-                            <div
-                              key={r.id}
-                              className={`agenda-row ${isCancelled ? 'cancelled-row' : ''}`}
-                            >
-                              <span>
-                                <strong>{r.time}</strong>
-                                <small>hasta {endTime(r.time, r.duration)}</small>
-                              </span>
-                              <span>
-                                <strong>{r.name}</strong>
-                                {r.notes && <small className="note-preview">{r.notes}</small>}
-                              </span>
-                              <span>{r.guests} personas</span>
-                              <span>Mesa {r.table} ({tObj?.zone})</span>
-                              <span>{r.phone}</span>
-                              <span className="row-actions">
-                                <button
-                                  className="btn-action-small"
-                                  onClick={() => setTicket(r)}
-                                >
-                                  Recibo
-                                </button>
-                                {!isCancelled && (
-                                  <>
-                                    <button
-                                      className="btn-action-small edit"
-                                      onClick={() => {
-                                        setEditingRes(r);
-                                        setBookingOpen(true);
-                                      }}
-                                    >
-                                      Editar
-                                    </button>
-                                    <button
-                                      className="btn-action-small cancel"
-                                      onClick={() => cancelReservation(r)}
-                                    >
-                                      Cancelar
-                                    </button>
-                                  </>
-                                )}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
+                    {/* COMPONENTE BÁSICO REUTILIZABLE 2: LISTA DE RESERVAS */}
+                    <ReservationList
+                      reservations={filteredReservations}
+                      onTicket={(r) => setTicket(r)}
+                      onEdit={(r) => {
+                        setEditingRes(r);
+                        setBookingOpen(true);
+                      }}
+                      onCancel={(r) => cancelReservation(r)}
+                    />
                   </div>
                 </div>
               )}
@@ -2425,6 +2349,125 @@ export default function App() {
           onClose={() => setTicket(null)}
         />
       )}
+    </div>
+  );
+}
+
+// ========================================================
+// COMPONENTES BÁSICOS REUTILIZABLES EN JSX (RÚBRICA IDAT PASO 5)
+// ========================================================
+
+/**
+ * Componente Reutilizable: Calendario Interactivo
+ * Permite seleccionar fechas, alternar días rápidos y ver aforo total.
+ */
+function InteractiveCalendar({ date, onDateChange, activeCount, formattedDate }) {
+  return (
+    <div className="admin-date-bar">
+      <label>
+        Fecha a inspeccionar:
+        <input
+          type="date"
+          value={date}
+          onChange={(e) => onDateChange(e.target.value)}
+        />
+      </label>
+      <div className="date-quick-chips">
+        <button
+          type="button"
+          className={date === dateKey() ? 'active' : ''}
+          onClick={() => onDateChange(dateKey())}
+        >
+          Hoy
+        </button>
+        <button
+          type="button"
+          onClick={() => {
+            const d = new Date();
+            d.setDate(d.getDate() + 1);
+            onDateChange(dateKey(d));
+          }}
+        >
+          Mañana
+        </button>
+      </div>
+      <span className="reservations-count-meta">
+        {activeCount} reservas confirmadas para el {formattedDate}
+      </span>
+    </div>
+  );
+}
+
+/**
+ * Componente Reutilizable: Lista de Reservas
+ * Muestra las reservas ordenadas, cálculo de horario de desocupación y acciones.
+ */
+function ReservationList({ reservations, onTicket, onEdit, onCancel }) {
+  if (!reservations.length) {
+    return (
+      <div className="empty-agenda">
+        <p>No se encontraron reservas con los filtros seleccionados.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="table-responsive-wrap">
+      <div className="agenda-grid-header">
+        <span>Horario</span>
+        <span>Cliente</span>
+        <span>Comensales</span>
+        <span>Mesa / Zona</span>
+        <span>Teléfono</span>
+        <span>Acciones</span>
+      </div>
+      {reservations.map((r) => {
+        const tObj = TABLES.find((t) => t.id === Number(r.table));
+        const isCancelled = r.status === 'cancelled';
+
+        return (
+          <div
+            key={r.id}
+            className={`agenda-row ${isCancelled ? 'cancelled-row' : ''}`}
+          >
+            <span>
+              <strong>{r.time}</strong>
+              <small>hasta {endTime(r.time, r.duration)}</small>
+            </span>
+            <span>
+              <strong>{r.name}</strong>
+              {r.notes && <small className="note-preview">{r.notes}</small>}
+            </span>
+            <span>{r.guests} personas</span>
+            <span>Mesa {r.table} ({tObj?.zone})</span>
+            <span>{r.phone}</span>
+            <span className="row-actions">
+              <button
+                className="btn-action-small"
+                onClick={() => onTicket(r)}
+              >
+                Recibo
+              </button>
+              {!isCancelled && (
+                <>
+                  <button
+                    className="btn-action-small edit"
+                    onClick={() => onEdit(r)}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    className="btn-action-small cancel"
+                    onClick={() => onCancel(r)}
+                  >
+                    Cancelar
+                  </button>
+                </>
+              )}
+            </span>
+          </div>
+        );
+      })}
     </div>
   );
 }
