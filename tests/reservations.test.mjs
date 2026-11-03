@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {overlaps,available,validate,dateKey,validDate} from '../src/reservations.mjs';
+const base={id:'a',name:'Cliente demo',phone:'987654321',date:'2030-05-20',time:'19:00',duration:90,table:3,guests:4,status:'confirmed'};const now=new Date('2030-05-19T12:00:00');
+test('rechaza duplicación y cruces parciales, contenidos y envolventes',()=>{for(const [time,duration] of [['19:00',90],['18:30',60],['20:00',60],['19:15',60],['18:30',120]])assert.equal(overlaps(base,{...base,id:'b',time,duration}),true)});
+test('permite reservas consecutivas sin superposición',()=>{assert.equal(overlaps(base,{...base,time:'20:30'}),false);assert.equal(overlaps(base,{...base,time:'18:00',duration:60}),false)});
+test('otra mesa, otra fecha y reserva cancelada no bloquean',()=>{assert.equal(overlaps(base,{...base,table:4}),false);assert.equal(overlaps(base,{...base,date:'2030-05-21'}),false);assert.equal(overlaps({...base,status:'cancelled'},base),false)});
+test('disponibilidad respeta capacidad y ocupación',()=>{const ids=available([base],{...base,id:'b',guests:4}).map(t=>t.id);assert.deepEqual(ids,[4,5,6])});
+test('editar excluye su propia reserva',()=>assert.equal(validate([base],base,now),''));
+test('rechaza conflicto al confirmar',()=>assert.match(validate([base],{...base,id:'b'},now),/reservada/));
+test('rechaza fecha pasada, aforo insuficiente y cierre',()=>{assert.match(validate([],{...base,date:'2030-05-18'},now),/futuras/);assert.match(validate([],{...base,table:1},now),/capacidad/);assert.match(validate([],{...base,time:'22:00'},now),/atención/)});
+test('validaciones de nombre, teléfono, grupo y duración',()=>{for(const patch of [{name:''},{phone:'abc'},{guests:9},{duration:30}])assert.notEqual(validate([],{...base,...patch},now),'')});
+test('rechaza fechas inexistentes y acepta año bisiesto',()=>{assert.equal(validDate('2030-02-30'),false);assert.equal(validDate('2032-02-29'),true);assert.match(validate([],{...base,date:'2030-02-30'},now),/válida/)});
+test('la fecha y la validación usan Perú independientemente del dispositivo',()=>{assert.equal(dateKey(new Date('2030-05-20T03:00:00Z')),'2030-05-19');assert.equal(validate([],base,new Date('2030-05-20T23:59:00Z')),'');assert.match(validate([],base,new Date('2030-05-21T00:00:00Z')),/futuras/)});
+test('intervalos de quince minutos y notas limitadas',()=>{assert.match(validate([],{...base,time:'19:07'},now),/15 minutos/);assert.match(validate([],{...base,notes:'x'.repeat(251)},now),/250/)});
+test('rechaza tipos incorrectos sin lanzar errores',()=>{for(const patch of [{name:5},{phone:987654321},{date:[]},{time:['19:00']}])assert.notEqual(validate([],{...base,...patch},now),'')});

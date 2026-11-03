@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { DatabaseSync } from 'node:sqlite';
+import { readFileSync,readdirSync } from 'node:fs';
+function setup(){const db=new DatabaseSync(':memory:');for(const file of readdirSync(new URL('../drizzle/',import.meta.url)).filter(x=>x.endsWith('.sql')).sort())db.exec(readFileSync(new URL('../drizzle/'+file,import.meta.url),'utf8'));return db}
+function add(db,id,time='19:00',table=3,date='2030-05-20',duration=90){return db.prepare(`INSERT INTO reservations(id,name,phone,date,time,duration,guests,table_id) VALUES (?,'Cliente demo','987654321',?,?,?,?,?)`).run(id,date,time,duration,4,table)}
+test('SQL rechaza duplicados y solapamientos desde sesiones con agenda obsoleta',()=>{const db=setup();add(db,'a');for(const time of ['18:30','19:00','19:15','20:00'])assert.throws(()=>add(db,'b',time),/reservation_conflict/);assert.equal(db.prepare('SELECT count(*) AS n FROM reservations').get().n,1);db.close()});
+test('SQL permite límite contiguo, otra mesa y otra fecha',()=>{const db=setup();add(db,'a');add(db,'b','20:30');add(db,'c','19:00',4);add(db,'d','19:00',3,'2030-05-21');assert.equal(db.prepare('SELECT count(*) AS n FROM reservations').get().n,4);db.close()});
+test('SQL protege también edición y conserva datos tras rechazo',()=>{const db=setup();add(db,'a');add(db,'b','21:00');assert.throws(()=>db.prepare("UPDATE reservations SET time='19:30' WHERE id='b'").run(),/reservation_conflict/);assert.equal(db.prepare("SELECT time FROM reservations WHERE id='b'").get().time,'21:00');db.close()});
+test('SQL cancelación libera mesa y reactivación conflictiva es rechazada',()=>{const db=setup();add(db,'a');db.prepare("UPDATE reservations SET status='cancelled' WHERE id='a'").run();add(db,'b');assert.throws(()=>db.prepare("UPDATE reservations SET status='confirmed' WHERE id='a'").run(),/reservation_conflict/);db.close()});
+test('SQL versión evita sobreescritura de una edición más reciente',()=>{const db=setup();add(db,'a');const edit=db.prepare('UPDATE reservations SET name=?,version=version+1 WHERE id=? AND version=?');assert.equal(edit.run('Primera','a',1).changes,1);assert.equal(edit.run('Obsoleta','a',1).changes,0);assert.equal(db.prepare("SELECT name FROM reservations WHERE id='a'").get().name,'Primera');db.close()});
+test('SQL limita estado, mesa, grupo y duración',()=>{const db=setup();add(db,'a');for(const patch of ["status='otro'",'table_id=7','guests=0','duration=30'])assert.throws(()=>db.exec('UPDATE reservations SET '+patch),/CHECK constraint/);db.close()});

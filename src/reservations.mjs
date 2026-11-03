@@ -1,0 +1,128 @@
+export const TABLES = [
+  { id: 1, seats: 2, zone: 'Salón', shape: 'round', minGuests: 1 },
+  { id: 2, seats: 2, zone: 'Terraza', shape: 'round', minGuests: 1 },
+  { id: 3, seats: 4, zone: 'Salón', shape: 'square', minGuests: 2 },
+  { id: 4, seats: 4, zone: 'Terraza', shape: 'square', minGuests: 2 },
+  { id: 5, seats: 6, zone: 'Salón', shape: 'rect', minGuests: 3 },
+  { id: 6, seats: 8, zone: 'Privado', shape: 'rect', minGuests: 4 }
+];
+
+export const ZONES = ['Todos', 'Salón', 'Terraza', 'Privado'];
+
+export const SHIFTS = [
+  { id: 'all', label: 'Todos los turnos', start: '12:00', end: '23:00' },
+  { id: 'lunch', label: 'Turno Almuerzo (12:00 - 16:30)', start: '12:00', end: '16:30' },
+  { id: 'dinner', label: 'Turno Cena (19:00 - 23:00)', start: '19:00', end: '23:00' }
+];
+
+export const PEAK_INTERVALS = [
+  { start: 780, end: 930, label: 'Hora Punta Almuerzo (13:00 - 15:30)' },
+  { start: 1200, end: 1350, label: 'Hora Punta Cena (20:00 - 22:30)' }
+];
+
+export function dateKey(d = new Date()) {
+  const parts = Object.fromEntries(
+    new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Lima',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(d).map(p => [p.type, p.value])
+  );
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+export function validDate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const d = new Date(value + 'T12:00:00Z');
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === value;
+}
+
+export function minutes(t) {
+  const [h, m] = t.split(':').map(Number);
+  return h * 60 + m;
+}
+
+export function endTime(t, d) {
+  const n = minutes(t) + Number(d);
+  return `${String(Math.floor(n / 60)).padStart(2, '0')}:${String(n % 60).padStart(2, '0')}`;
+}
+
+export function isPeakHour(timeStr) {
+  if (!timeStr || typeof timeStr !== 'string') return false;
+  const mins = minutes(timeStr);
+  return PEAK_INTERVALS.some(p => mins >= p.start && mins < p.end);
+}
+
+export function overlaps(a, b) {
+  return (
+    a.date === b.date &&
+    Number(a.table) === Number(b.table) &&
+    a.status !== 'cancelled' &&
+    b.status !== 'cancelled' &&
+    minutes(a.time) < minutes(b.time) + Number(b.duration) &&
+    minutes(b.time) < minutes(a.time) + Number(a.duration)
+  );
+}
+
+export function available(rows, draft) {
+  return TABLES.filter(
+    t =>
+      t.seats >= Number(draft.guests) &&
+      !rows.some(r => r.id !== draft.id && overlaps(r, { ...draft, table: t.id, status: 'confirmed' }))
+  );
+}
+
+export function validate(rows, r, now = new Date()) {
+  if (typeof r.name !== 'string' || !r.name.trim() || r.name.trim().length > 80)
+    return 'Escribe un nombre de entre 1 y 80 caracteres.';
+  if (typeof r.phone !== 'string' || !/^[0-9 +()-]{7,20}$/.test(r.phone || ''))
+    return 'Ingresa un teléfono válido (7 a 20 caracteres).';
+  if (!validDate(r.date)) return 'Selecciona una fecha válida.';
+  if (typeof r.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time))
+    return 'Selecciona una hora válida.';
+  if (new Date(`${r.date}T${r.time}:00-05:00`) <= now)
+    return 'Selecciona una fecha y hora futuras.';
+  if (minutes(r.time) % 15 !== 0)
+    return 'Selecciona una hora en intervalos de 15 minutos.';
+  if (typeof r.notes !== 'undefined' && (typeof r.notes !== 'string' || r.notes.length > 250))
+    return 'Las notas admiten hasta 250 caracteres.';
+  if (![60, 90, 120].includes(Number(r.duration)))
+    return 'Selecciona una duración válida.';
+  if (!Number.isInteger(Number(r.guests)) || r.guests < 1 || r.guests > 8)
+    return 'El grupo debe tener de 1 a 8 personas.';
+  if (minutes(r.time) < 720 || minutes(r.time) + Number(r.duration) > 1380)
+    return 'El horario de atención es de 12:00 a 23:00.';
+  const table = TABLES.find(t => t.id === Number(r.table));
+  if (!table || table.seats < Number(r.guests))
+    return 'Elige una mesa con capacidad suficiente.';
+  if (rows.some(x => x.id !== r.id && overlaps(x, { ...r, status: 'confirmed' })))
+    return 'Esta mesa ya está reservada en ese horario. Elige otra mesa u hora.';
+  return '';
+}
+
+export function getTableStatus(rows, tableId, date, timeStr) {
+  const currentMins = minutes(timeStr);
+  const activeReservations = rows.filter(r => r.date === date && Number(r.table) === tableId && r.status === 'confirmed');
+  
+  const current = activeReservations.find(r => {
+    const start = minutes(r.time);
+    const end = start + Number(r.duration);
+    return currentMins >= start && currentMins < end;
+  });
+
+  if (current) {
+    return { status: 'occupied', reservation: current };
+  }
+
+  const upcoming = activeReservations.find(r => {
+    const start = minutes(r.time);
+    return start > currentMins && start <= currentMins + 45;
+  });
+
+  if (upcoming) {
+    return { status: 'upcoming', reservation: upcoming };
+  }
+
+  return { status: 'available', reservation: null };
+}
