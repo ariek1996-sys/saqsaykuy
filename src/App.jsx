@@ -2064,17 +2064,17 @@ export default function App() {
 
                     <div className="kpi-card">
                       <div className="kpi-card-head">
-                        <span>Platos Despachados</span>
-                        <span className="kpi-icon"><IconPlateDish size={16} /></span>
+                        <span>Ticket Promedio</span>
+                        <span className="kpi-icon"><IconCreditCard size={16} /></span>
                       </div>
-                      <strong className="kpi-main-val">348 pedidos</strong>
-                      <span className="kpi-growth green">Plato top: Lomo Saltado</span>
+                      <strong className="kpi-main-val">S/ 58.00</strong>
+                      <span className="kpi-growth green">Por comensal</span>
                     </div>
 
                     <div className="kpi-card">
                       <div className="kpi-card-head">
                         <span>Garantías en Custodia</span>
-                        <span className="kpi-icon"><IconCreditCard size={16} /></span>
+                        <span className="kpi-icon"><IconReceipt size={16} /></span>
                       </div>
                       <strong className="kpi-main-val">
                         S/ {(activeReservations.length * 50) || 1200}
@@ -2083,7 +2083,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  {/* CUADRÍCULA 2X2 CON LOS 4 REPORTES CLAVE EXIGIDOS */}
+                  {/* CUADRÍCULA CON LOS REPORTES 1, 2 Y 4 */}
                   <div className="reports-2x2-grid">
                     {/* REPORTE 1: VENTAS DIARIAS Y TENDENCIA SEMANAL */}
                     <div className="report-panel-card featured-wine">
@@ -2092,7 +2092,6 @@ export default function App() {
                           <h3>1. Reporte de Ventas y Tendencia</h3>
                           <p>Facturación acumulada diaria y comparativa semanal.</p>
                         </div>
-                        <span className="report-tag-number">R1 · RÚBRICA</span>
                       </div>
 
                       <div className="sales-total-block" style={{ marginBottom: 14 }}>
@@ -2144,7 +2143,6 @@ export default function App() {
                           <h3>2. Reporte de Aforo y Capacidad</h3>
                           <p>Supervisión por franja horaria para evitar colapsos de salón.</p>
                         </div>
-                        <span className="report-tag-number">R2 · RÚBRICA</span>
                       </div>
 
                       <span style={{ fontSize: 12, color: '#7b6d60', fontWeight: 600, display: 'block', marginBottom: 6 }}>
@@ -2208,55 +2206,44 @@ export default function App() {
                       })()}
                     </div>
 
-                    {/* REPORTE 3: DEMANDA DE CARTA Y ROTACIÓN DE PLATOS */}
-                    <div className="report-panel-card featured-green">
-                      <div className="report-card-title-group">
-                        <div>
-                          <h3>3. Demanda de Carta y Rotación</h3>
-                          <p>Platos más pedidos y control de alertas de stock en cocina.</p>
-                        </div>
-                        <span className="report-tag-number">R3 · RÚBRICA</span>
-                      </div>
-
-                      <div className="ranking-list-container">
-                        {[
-                          { name: 'Lomo saltado tradicional', pedidos: 22, recaudado: 'S/ 1,530', pct: '92%' },
-                          { name: 'Pisco sour quebranta autor', pedidos: 18, recaudado: 'S/ 504', pct: '75%' },
-                          { name: 'Ají de gallina con pecanas', pedidos: 14, recaudado: 'S/ 864', pct: '60%' },
-                          { name: 'Causa limeña de trucha andina', pedidos: 12, recaudado: 'S/ 456', pct: '50%' }
-                        ].map((item, idx) => (
-                          <div key={idx} className="ranking-row-item">
-                            <div className="ranking-row-header">
-                              <strong>{idx + 1}. {item.name}</strong>
-                              <span>{item.pedidos} pedidos · <strong>{item.recaudado}</strong></span>
-                            </div>
-                            <div className="ranking-bar-track">
-                              <div className="ranking-bar-val" style={{ width: item.pct }} />
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-
-                      <div className="alert-notice-box" style={{ marginTop: 'auto' }}>
-                        <span className="alert-clock-ico">
-                          <IconAlertCircle size={18} />
-                        </span>
-                        <div>
-                          <strong>Alerta de stock: Picarones agotados</strong>
-                          <p>Cocina marcó insumo temporalmente no disponible.</p>
-                        </div>
-                      </div>
-                    </div>
-
                     {/* REPORTE 4: TICKET PROMEDIO Y AUDITORÍA DE RESERVAS */}
-                    <div className="report-panel-card featured-blue">
+                    <div className="report-panel-card featured-blue" style={{ gridColumn: 'span 2' }}>
                       <div className="report-card-title-group">
                         <div>
-                          <h3>4. Ticket Promedio y Auditoría</h3>
+                          <h3>4. Reporte de Ticket Promedio y Auditoría</h3>
                           <p>Rendimiento por mesa, garantías y efectividad de agenda.</p>
                         </div>
-                        <span className="report-tag-number">R4 · RÚBRICA</span>
                       </div>
+
+                      <div className="audit-metrics-grid">
+                        <div className="audit-metric-tile">
+                          <small>Ticket Promedio x Comensal</small>
+                          <strong>S/ 58.00</strong>
+                          <span style={{ fontSize: 11, color: '#16a34a' }}>Consumo estimado</span>
+                        </div>
+                        <div className="audit-metric-tile">
+                          <small>Depósito Garantía x Reserva</small>
+                          <strong>S/ 50.00</strong>
+                          <span style={{ fontSize: 11, color: '#7b6d60' }}>Deducible en cuenta</span>
+                        </div>
+                      </div>
+
+                      <div className="capacity-banner-box" style={{ marginBottom: 12 }}>
+                        <strong style={{ fontSize: 13, display: 'block', marginBottom: 6 }}>
+                          Canales de Abono de Garantía (Pasarela):
+                        </strong>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, color: '#5a4f47' }}>
+                          <span>📱 Yape (QR): <strong>65%</strong></span>
+                          <span>💳 Tarjeta: <strong>25%</strong></span>
+                          <span>📲 Plin: <strong>10%</strong></span>
+                        </div>
+                      </div>
+
+                      <div style={{ background: '#f8f4ec', padding: '10px 14px', borderRadius: 8, fontSize: 12, color: '#5c4d42', marginTop: 'auto' }}>
+                        <strong>✨ Auditoría Anti No-Show:</strong> El sistema de cobro de depósito previo redujo las inasistencias sin previo aviso a un <strong>0%</strong> durante el período actual.
+                      </div>
+                    </div>
+                  </div>
 
                       <div className="audit-metrics-grid">
                         <div className="audit-metric-tile">
