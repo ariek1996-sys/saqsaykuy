@@ -1,35 +1,208 @@
-import { env } from 'cloudflare:workers';
 import { validate } from '../../../src/reservations.mjs';
-export const dynamic='force-dynamic';
-const columns='id,name,phone,date,time,duration,guests,table_id AS "table",notes,status,version';
-const json=(value:unknown,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store'}});
-function database(){if(!env.DB)throw Error('Database unavailable');return env.DB}
-async function input(req:Request){
- if(req.headers.get('origin') && req.headers.get('origin')!==new URL(req.url).origin)throw Error('ORIGIN');
- const text=await req.text();if(text.length>10000)throw Error('INPUT');
- const value=JSON.parse(text);if(!value||Array.isArray(value)||typeof value!=='object')throw Error('INPUT');return value;
+
+export const dynamic = 'force-dynamic';
+const columns = 'id,name,phone,date,time,duration,guests,table_id AS "table",notes,status,version';
+const json = (value: unknown, status = 200) =>
+  Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
+
+let dbInstance: any = null;
+
+async function getDatabase() {
+  if (dbInstance) return dbInstance;
+
+  // 1. Si existe Cloudflare D1 en el runtime global
+  try {
+    const cf = (globalThis as any).__CF_ENV__ || (globalThis as any).env;
+    if (cf?.DB) {
+      dbInstance = cf.DB;
+      return dbInstance;
+    }
+  } catch {}
+
+  // 2. En Node.js (Render / local / producción): usar node:sqlite nativo
+  const { DatabaseSync } = await import('node:sqlite');
+  const path = await import('node:path');
+  const dbFile = path.resolve(process.cwd(), 'reservations.db');
+  const raw = new DatabaseSync(dbFile);
+
+  raw.exec(`
+    CREATE TABLE IF NOT EXISTS reservations (
+      id text PRIMARY KEY NOT NULL,
+      name text NOT NULL,
+      phone text NOT NULL,
+      date text NOT NULL,
+      time text NOT NULL,
+      duration integer NOT NULL,
+      guests integer NOT NULL,
+      table_id integer NOT NULL,
+      notes text DEFAULT '' NOT NULL,
+      status text DEFAULT 'confirmed' NOT NULL,
+      version integer DEFAULT 1 NOT NULL,
+      CONSTRAINT valid_status CHECK(status in ('confirmed','cancelled')),
+      CONSTRAINT valid_duration CHECK(duration in (60,90,120)),
+      CONSTRAINT valid_guests CHECK(guests between 1 and 8),
+      CONSTRAINT valid_table CHECK(table_id between 1 and 6)
+    );
+    CREATE INDEX IF NOT EXISTS reservation_day_table ON reservations (date, table_id, status);
+
+    CREATE TRIGGER IF NOT EXISTS reservations_no_overlap_insert BEFORE INSERT ON reservations
+    WHEN NEW.status='confirmed' AND EXISTS (
+      SELECT 1 FROM reservations AS r WHERE r.id<>NEW.id AND r.status='confirmed'
+      AND r.date=NEW.date AND r.table_id=NEW.table_id
+      AND (CAST(substr(NEW.time,1,2) AS INTEGER)*60+CAST(substr(NEW.time,4,2) AS INTEGER)) < (CAST(substr(r.time,1,2) AS INTEGER)*60+CAST(substr(r.time,4,2) AS INTEGER))+r.duration 
+      AND (CAST(substr(r.time,1,2) AS INTEGER)*60+CAST(substr(r.time,4,2) AS INTEGER)) < (CAST(substr(NEW.time,1,2) AS INTEGER)*60+CAST(substr(NEW.time,4,2) AS INTEGER))+NEW.duration
+    )
+    BEGIN SELECT RAISE(ABORT,'reservation_conflict'); END;
+
+    CREATE TRIGGER IF NOT EXISTS reservations_no_overlap_update BEFORE UPDATE ON reservations
+    WHEN NEW.status='confirmed' AND EXISTS (
+      SELECT 1 FROM reservations AS r WHERE r.id<>NEW.id AND r.status='confirmed'
+      AND r.date=NEW.date AND r.table_id=NEW.table_id
+      AND (CAST(substr(NEW.time,1,2) AS INTEGER)*60+CAST(substr(NEW.time,4,2) AS INTEGER)) < (CAST(substr(r.time,1,2) AS INTEGER)*60+CAST(substr(r.time,4,2) AS INTEGER))+r.duration 
+      AND (CAST(substr(r.time,1,2) AS INTEGER)*60+CAST(substr(r.time,4,2) AS INTEGER)) < (CAST(substr(NEW.time,1,2) AS INTEGER)*60+CAST(substr(NEW.time,4,2) AS INTEGER))+NEW.duration
+    )
+    BEGIN SELECT RAISE(ABORT,'reservation_conflict'); END;
+  `);
+
+  class D1Stmt {
+    private stmt: any;
+    private vals: any[];
+    constructor(stmt: any, vals: any[] = []) {
+      this.stmt = stmt;
+      this.vals = vals;
+    }
+    bind(...vals: any[]) {
+      return new D1Stmt(this.stmt, vals);
+    }
+    first() {
+      const row = this.stmt.get(...this.vals);
+      return row ? { ...row } : null;
+    }
+    all() {
+      const rows = this.stmt.all(...this.vals);
+      return { results: rows ? rows.map((r: any) => ({ ...r })) : [] };
+    }
+    run() {
+      return this.stmt.run(...this.vals);
+    }
+  }
+
+  dbInstance = {
+    prepare(sql: string) {
+      return new D1Stmt(raw.prepare(sql));
+    },
+    exec(sql: string) {
+      return raw.exec(sql);
+    }
+  };
+
+  return dbInstance;
 }
-function failure(e:unknown){
- const detail=e instanceof Error?e.message+' '+String(e.cause??''):'';
- if(detail.includes('reservation_conflict'))return json({error:'Esta mesa ya está reservada en ese horario. Elige otra mesa u hora.'},409);
- if(detail.includes('ORIGIN'))return json({error:'Solicitud no permitida.'},403);
- if(detail.includes('INPUT')||e instanceof SyntaxError)return json({error:'Datos de reserva inválidos.'},400);
- console.error('Reservation API failed',detail);return json({error:'No se pudo acceder a la agenda. Vuelve a intentar.'},503);
+
+async function input(req: Request) {
+  const origin = req.headers.get('origin');
+  if (origin) {
+    const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || new URL(req.url).host;
+    if (!origin.includes(host) && origin !== new URL(req.url).origin) {
+      throw Error('ORIGIN');
+    }
+  }
+  const text = await req.text();
+  if (text.length > 10000) throw Error('INPUT');
+  const value = JSON.parse(text);
+  if (!value || Array.isArray(value) || typeof value !== 'object') throw Error('INPUT');
+  return value;
 }
-export async function GET(){try{const result=await database().prepare(`SELECT ${columns} FROM reservations ORDER BY date,time`).all();return json({rows:result.results})}catch(e){return failure(e)}}
-async function save(req:Request,editing:boolean){try{
- const p=await input(req);const r={name:p.name,phone:p.phone,date:p.date,time:p.time,duration:Number(p.duration),guests:Number(p.guests),table:Number(p.table),notes:p.notes??'',status:'confirmed'};
- const error=validate([],r);if(error)return json({error},400);
- const db=database();const values=[r.name.trim(),r.phone,r.date,r.time,r.duration,r.guests,r.table,r.notes];
- if(editing){
-  if(typeof p.id!=='string'||!Number.isInteger(p.version))return json({error:'Identificador o versión inválidos.'},400);
-  const row=await db.prepare(`UPDATE reservations SET name=?,phone=?,date=?,time=?,duration=?,guests=?,table_id=?,notes=?,version=version+1 WHERE id=? AND version=? AND status='confirmed' RETURNING ${columns}`).bind(...values,p.id,p.version).first();
-  if(!row)return json({error:'La reserva cambió en otra sesión. Cierra el formulario y vuelve a abrirla.'},409);return json({row});
- }
- const id=crypto.randomUUID();const row=await db.prepare(`INSERT INTO reservations (name,phone,date,time,duration,guests,table_id,notes,id) VALUES (?,?,?,?,?,?,?,?,?) RETURNING ${columns}`).bind(...values,id).first();return json({row},201);
- }catch(e){return failure(e)}}
-export const POST=(req:Request)=>save(req,false);
-export const PUT=(req:Request)=>save(req,true);
-export async function DELETE(req:Request){try{const p=await input(req);if(typeof p.id!=='string'||!Number.isInteger(p.version))return json({error:'Identificador o versión inválidos.'},400);
- const row=await database().prepare(`UPDATE reservations SET status='cancelled',version=version+1 WHERE id=? AND version=? AND status='confirmed' RETURNING ${columns}`).bind(p.id,p.version).first();
- if(!row)return json({error:'La reserva cambió en otra sesión. Actualiza la agenda y vuelve a intentar.'},409);return json({row});}catch(e){return failure(e)}}
+
+function failure(e: unknown) {
+  const detail = e instanceof Error ? e.message + ' ' + String(e.cause ?? '') : '';
+  if (detail.includes('reservation_conflict')) {
+    return json({ error: 'Esta mesa ya está reservada en ese horario. Elige otra mesa u hora.' }, 409);
+  }
+  if (detail.includes('ORIGIN')) return json({ error: 'Solicitud no permitida.' }, 403);
+  if (detail.includes('INPUT') || e instanceof SyntaxError) return json({ error: 'Datos de reserva inválidos.' }, 400);
+  console.error('Reservation API failed', detail, e);
+  return json({ error: 'No se pudo acceder a la agenda. Vuelve a intentar.' }, 503);
+}
+
+export async function GET() {
+  try {
+    const db = await getDatabase();
+    const result = await db.prepare(`SELECT ${columns} FROM reservations ORDER BY date,time`).all();
+    return json({ rows: result.results });
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+async function save(req: Request, editing: boolean) {
+  try {
+    const p = await input(req);
+    const r = {
+      name: p.name,
+      phone: p.phone,
+      date: p.date,
+      time: p.time,
+      duration: Number(p.duration),
+      guests: Number(p.guests),
+      table: Number(p.table),
+      notes: p.notes ?? '',
+      status: 'confirmed'
+    };
+    const error = validate([], r);
+    if (error) return json({ error }, 400);
+
+    const db = await getDatabase();
+    const values = [r.name.trim(), r.phone, r.date, r.time, r.duration, r.guests, r.table, r.notes];
+
+    if (editing) {
+      if (typeof p.id !== 'string' || !Number.isInteger(p.version)) {
+        return json({ error: 'Identificador o versión inválidos.' }, 400);
+      }
+      const row = await db
+        .prepare(
+          `UPDATE reservations SET name=?,phone=?,date=?,time=?,duration=?,guests=?,table_id=?,notes=?,version=version+1 WHERE id=? AND version=? AND status='confirmed' RETURNING ${columns}`
+        )
+        .bind(...values, p.id, p.version)
+        .first();
+      if (!row) {
+        return json({ error: 'La reserva cambió en otra sesión. Cierra el formulario y vuelve a abrirla.' }, 409);
+      }
+      return json({ row });
+    }
+
+    const id = crypto.randomUUID();
+    const row = await db
+      .prepare(
+        `INSERT INTO reservations (name,phone,date,time,duration,guests,table_id,notes,id) VALUES (?,?,?,?,?,?,?,?,?) RETURNING ${columns}`
+      )
+      .bind(...values, id)
+      .first();
+    return json({ row }, 201);
+  } catch (e) {
+    return failure(e);
+  }
+}
+
+export const POST = (req: Request) => save(req, false);
+export const PUT = (req: Request) => save(req, true);
+
+export async function DELETE(req: Request) {
+  try {
+    const p = await input(req);
+    if (typeof p.id !== 'string' || !Number.isInteger(p.version)) {
+      return json({ error: 'Identificador o versión inválidos.' }, 400);
+    }
+    const db = await getDatabase();
+    const row = await db
+      .prepare(`UPDATE reservations SET status='cancelled',version=version+1 WHERE id=? AND version=? AND status='confirmed' RETURNING ${columns}`)
+      .bind(p.id, p.version)
+      .first();
+    if (!row) {
+      return json({ error: 'La reserva cambió en otra sesión. Actualiza la agenda y vuelve a intentar.' }, 409);
+    }
+    return json({ row });
+  } catch (e) {
+    return failure(e);
+  }
+}
