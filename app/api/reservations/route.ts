@@ -5,14 +5,38 @@ const columns = 'id,name,phone,date,time,duration,guests,table_id AS "table",not
 const json = (value: unknown, status = 200) =>
   Response.json(value, { status, headers: { 'Cache-Control': 'no-store' } });
 
-let dbInstance: any = null;
+interface DbPreparedStatement {
+  bind(...vals: unknown[]): DbPreparedStatement;
+  first<T = Record<string, unknown>>(): Promise<T | null> | T | null;
+  all<T = Record<string, unknown>>(): Promise<{ results: T[] }> | { results: T[] };
+  run(): unknown;
+}
 
-async function getDatabase() {
+interface DbLike {
+  prepare(sql: string): DbPreparedStatement;
+  exec?(sql: string): unknown;
+}
+
+interface SqliteStatementLike {
+  get(...params: unknown[]): Record<string, unknown> | undefined;
+  all(...params: unknown[]): Record<string, unknown>[];
+  run(...params: unknown[]): unknown;
+}
+
+interface GlobalWithCfEnv {
+  __CF_ENV__?: { DB?: DbLike };
+  env?: { DB?: DbLike };
+}
+
+let dbInstance: DbLike | null = null;
+
+async function getDatabase(): Promise<DbLike> {
   if (dbInstance) return dbInstance;
 
   // 1. Si existe Cloudflare D1 en el runtime global
   try {
-    const cf = (globalThis as any).__CF_ENV__ || (globalThis as any).env;
+    const g = globalThis as unknown as GlobalWithCfEnv;
+    const cf = g.__CF_ENV__ || g.env;
     if (cf?.DB) {
       dbInstance = cf.DB;
       return dbInstance;
@@ -64,32 +88,32 @@ async function getDatabase() {
     BEGIN SELECT RAISE(ABORT,'reservation_conflict'); END;
   `);
 
-  class D1Stmt {
-    private stmt: any;
-    private vals: any[];
-    constructor(stmt: any, vals: any[] = []) {
+  class D1Stmt implements DbPreparedStatement {
+    private stmt: SqliteStatementLike;
+    private vals: unknown[];
+    constructor(stmt: SqliteStatementLike, vals: unknown[] = []) {
       this.stmt = stmt;
       this.vals = vals;
     }
-    bind(...vals: any[]) {
+    bind(...vals: unknown[]): DbPreparedStatement {
       return new D1Stmt(this.stmt, vals);
     }
-    first() {
+    first<T = Record<string, unknown>>(): T | null {
       const row = this.stmt.get(...this.vals);
-      return row ? { ...row } : null;
+      return row ? ({ ...row } as T) : null;
     }
-    all() {
+    all<T = Record<string, unknown>>(): { results: T[] } {
       const rows = this.stmt.all(...this.vals);
-      return { results: rows ? rows.map((r: any) => ({ ...r })) : [] };
+      return { results: rows ? rows.map((r) => ({ ...r }) as T) : [] };
     }
-    run() {
+    run(): unknown {
       return this.stmt.run(...this.vals);
     }
   }
 
   dbInstance = {
     prepare(sql: string) {
-      return new D1Stmt(raw.prepare(sql));
+      return new D1Stmt(raw.prepare(sql) as unknown as SqliteStatementLike);
     },
     exec(sql: string) {
       return raw.exec(sql);
@@ -99,7 +123,7 @@ async function getDatabase() {
   return dbInstance;
 }
 
-async function input(req: Request) {
+async function input(req: Request): Promise<Record<string, unknown>> {
   const origin = req.headers.get('origin');
   if (origin) {
     const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || new URL(req.url).host;
@@ -109,9 +133,9 @@ async function input(req: Request) {
   }
   const text = await req.text();
   if (text.length > 10000) throw Error('INPUT');
-  const value = JSON.parse(text);
+  const value: unknown = JSON.parse(text);
   if (!value || Array.isArray(value) || typeof value !== 'object') throw Error('INPUT');
-  return value;
+  return value as Record<string, unknown>;
 }
 
 function failure(e: unknown) {
@@ -139,14 +163,14 @@ async function save(req: Request, editing: boolean) {
   try {
     const p = await input(req);
     const r = {
-      name: p.name,
-      phone: p.phone,
-      date: p.date,
-      time: p.time,
+      name: String(p.name ?? ''),
+      phone: String(p.phone ?? ''),
+      date: String(p.date ?? ''),
+      time: String(p.time ?? ''),
       duration: Number(p.duration),
       guests: Number(p.guests),
       table: Number(p.table),
-      notes: p.notes ?? '',
+      notes: String(p.notes ?? ''),
       status: 'confirmed'
     };
     const error = validate([], r);
