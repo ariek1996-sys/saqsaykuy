@@ -47,3 +47,17 @@ yarn-error.log*
 
 *.db
 *.sqlite
+
+# Laravel backend generated/local files
+/laravel/vendor/
+/laravel/node_modules/
+/laravel/.env
+/laravel/database/*.sqlite
+/laravel/storage/*.key
+/laravel/storage/framework/cache/data/*
+/laravel/storage/framework/sessions/*
+/laravel/storage/framework/views/*
+/laravel/storage/logs/*.log
+/laravel/bootstrap/cache/*.php
+!/laravel/bootstrap/cache/.gitignore
+composer.phar

@@ -11,6 +11,11 @@ export function getReservationsEndpoint() {
       return import.meta.env.VITE_API_BASE;
     }
   } catch {}
+  try {
+    if (typeof process !== 'undefined' && process.env?.NEXT_PUBLIC_API_BASE) {
+      return process.env.NEXT_PUBLIC_API_BASE;
+    }
+  } catch {}
   return '/api/reservations';
 }
 
@@ -53,5 +58,6 @@ export const reservationsApi = {
   list: (opts) => reservationsFetch('GET', undefined, opts),
   create: (draft, opts) => reservationsFetch('POST', draft, opts),
   update: (draft, opts) => reservationsFetch('PUT', draft, opts),
-  cancel: (payload, opts) => reservationsFetch('DELETE', payload, opts)
+  cancel: (payload, opts) => reservationsFetch('DELETE', payload, opts),
+  toggleTableBlock: (payload, opts) => reservationsFetch('PATCH', payload, opts)
 };

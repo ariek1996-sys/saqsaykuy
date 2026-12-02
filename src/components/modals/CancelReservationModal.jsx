@@ -36,8 +36,13 @@ export default function CancelReservationModal({ onClose }) {
     try {
       let latestRows = rows;
       const syncAction = await dispatch(fetchReservations());
-      if (fetchReservations.fulfilled.match(syncAction) && Array.isArray(syncAction.payload)) {
-        latestRows = syncAction.payload;
+      if (fetchReservations.fulfilled.match(syncAction)) {
+        const synced = Array.isArray(syncAction.payload)
+          ? syncAction.payload
+          : syncAction.payload?.rows;
+        if (Array.isArray(synced)) {
+          latestRows = synced;
+        }
       }
 
       const result = findReservationByCode(latestRows, codeInput);

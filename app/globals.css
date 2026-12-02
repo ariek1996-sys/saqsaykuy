@@ -5607,3 +5607,173 @@ button {
   font-size: 11.5px;
   color: var(--color-text-muted);
 }
+
+/* ========================================================
+   BLOQUEO DE MESAS (PANEL ADMINISTRATIVO)
+   ======================================================== */
+.capacity-badge.blocked {
+  background: #f1f5f9;
+  color: #334155;
+  border: 1px solid #cbd5e1;
+}
+
+.pulse-dot.slate {
+  background: #475569;
+}
+
+.table-card-interactive.is-blocked {
+  border-color: #94a3b8;
+  border-top: 3px solid #475569;
+  background: #f8fafc;
+  cursor: default;
+}
+
+.table-card-interactive.is-blocked:hover {
+  transform: none;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.t-live-pill.pill-blocked {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.t-live-pill.pill-blocked .live-dot {
+  background: #475569;
+}
+
+.table-blueprint-visual.is-blocked-visual {
+  background: repeating-linear-gradient(
+    -45deg,
+    #f1f5f9,
+    #f1f5f9 8px,
+    #e9eef4 8px,
+    #e9eef4 16px
+  );
+  border-color: #cbd5e1;
+}
+
+.table-surface-shape.surface-blocked {
+  background: #e2e8f0 !important;
+  border-color: #64748b !important;
+  color: #334155 !important;
+}
+
+.chair-pip.blocked {
+  background: #cbd5e1 !important;
+  border-color: #94a3b8 !important;
+}
+
+.free-actions-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+button.btn-assign-floor-link {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.btn-t-action-pill.lock,
+.btn-t-action-pill.unlock {
+  white-space: nowrap;
+}
+
+.table-status-breakdown-row {
+  grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)) !important;
+}
+
+.btn-t-action-pill.lock {
+  background: #f1f5f9;
+  color: #334155;
+  border-color: #cbd5e1;
+}
+
+.btn-t-action-pill.lock:hover {
+  background: #334155;
+  color: #ffffff;
+  border-color: #334155;
+}
+
+.btn-t-action-pill.unlock {
+  background: #15803d;
+  color: #ffffff;
+  border-color: #15803d;
+  font-weight: 700;
+  padding: 5px 12px;
+}
+
+.btn-t-action-pill.unlock:hover {
+  background: #166534;
+}
+
+.block-modal-card {
+  background: #ffffff;
+  border-radius: var(--radius-lg);
+  max-width: 470px;
+  width: 100%;
+  padding: 28px;
+  position: relative;
+  box-shadow: var(--shadow-deep);
+}
+
+.block-table-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.block-reason-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.reason-chip-btn {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #dfd5c8;
+  background: #faf7f2;
+  color: #4a3f37;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.reason-chip-btn:hover {
+  border-color: #401824;
+  color: #401824;
+}
+
+.reason-chip-btn.active {
+  background: #401824;
+  border-color: #401824;
+  color: #ffffff;
+}
+
+.btn-block-confirm {
+  background: #334155;
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 11px 20px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-block-confirm:hover:not(:disabled) {
+  background: #1e293b;
+}
+
+.btn-block-confirm:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}

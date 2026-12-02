@@ -65,15 +65,38 @@ export function overlaps(a, b) {
   );
 }
 
-export function available(rows, draft) {
+export function getBlockedTableInfo(blockedTables, tableId) {
+  if (!Array.isArray(blockedTables) || !blockedTables.length) return null;
+  const id = Number(tableId);
+  for (const entry of blockedTables) {
+    if (typeof entry === 'number' && entry === id) {
+      return { table: id, reason: 'Bloqueada por administración', blockedAt: null };
+    }
+    if (entry && Number(entry.table ?? entry.table_id) === id) {
+      return {
+        table: id,
+        reason: String(entry.reason || 'Bloqueada por administración'),
+        blockedAt: entry.blockedAt || entry.blocked_at || null
+      };
+    }
+  }
+  return null;
+}
+
+export function isTableBlocked(blockedTables, tableId) {
+  return Boolean(getBlockedTableInfo(blockedTables, tableId));
+}
+
+export function available(rows, draft, blockedTables = []) {
   return TABLES.filter(
     t =>
       t.seats >= Number(draft.guests) &&
+      !isTableBlocked(blockedTables, t.id) &&
       !rows.some(r => r.id !== draft.id && overlaps(r, { ...draft, table: t.id, status: 'confirmed' }))
   );
 }
 
-export function validate(rows, r, now = new Date()) {
+export function validate(rows, r, now = new Date(), blockedTables = []) {
   if (typeof r.name !== 'string' || !r.name.trim() || r.name.trim().length > 80)
     return 'Escribe un nombre de entre 1 y 80 caracteres.';
   if (typeof r.phone !== 'string' || !/^[0-9 +()-]{7,20}$/.test(r.phone || ''))
@@ -96,35 +119,45 @@ export function validate(rows, r, now = new Date()) {
   const table = TABLES.find(t => t.id === Number(r.table));
   if (!table || table.seats < Number(r.guests))
     return 'Elige una mesa con capacidad suficiente.';
+  const blockInfo = getBlockedTableInfo(blockedTables, r.table);
+  if (blockInfo)
+    return `La Mesa ${table.id} está bloqueada temporalmente (${blockInfo.reason}). Elige otra mesa.`;
   if (rows.some(x => x.id !== r.id && overlaps(x, { ...r, status: 'confirmed' })))
     return 'Esta mesa ya está reservada en ese horario. Elige otra mesa u hora.';
   return '';
 }
 
-export function getTableStatus(rows, tableId, date, timeStr) {
+export function getTableStatus(rows, tableId, date, timeStr, blockedTables = []) {
   const currentMins = minutes(timeStr);
   const activeReservations = rows.filter(r => r.date === date && Number(r.table) === tableId && r.status === 'confirmed');
-  
+
   const current = activeReservations.find(r => {
     const start = minutes(r.time);
     const end = start + Number(r.duration);
     return currentMins >= start && currentMins < end;
   });
 
-  if (current) {
-    return { status: 'occupied', reservation: current };
+  const upcoming = !current
+    ? activeReservations.find(r => {
+        const start = minutes(r.time);
+        return start > currentMins && start <= currentMins + 45;
+      })
+    : null;
+
+  const blockInfo = getBlockedTableInfo(blockedTables, tableId);
+  if (blockInfo) {
+    return { status: 'blocked', reservation: current || upcoming || null, block: blockInfo };
   }
 
-  const upcoming = activeReservations.find(r => {
-    const start = minutes(r.time);
-    return start > currentMins && start <= currentMins + 45;
-  });
+  if (current) {
+    return { status: 'occupied', reservation: current, block: null };
+  }
 
   if (upcoming) {
-    return { status: 'upcoming', reservation: upcoming };
+    return { status: 'upcoming', reservation: upcoming, block: null };
   }
 
-  return { status: 'available', reservation: null };
+  return { status: 'available', reservation: null, block: null };
 }
 
 export function formatReservationCode(id) {

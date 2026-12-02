@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createAppStore } from '../src/store/index.js';
 import {
   setReservationsLocal,
+  setBlockedTablesLocal,
   setSelectedDate,
   setReservationQuery,
   setStatusFilter,
@@ -102,6 +103,16 @@ test('Redux reservationsSlice filtra agenda, busca por cliente y calcula aforo e
   assert.equal(report.occupiedTables, 1);
   assert.equal(report.upcomingTables, 1);
   assert.equal(report.comensales, 4);
+
+  // Bloquear Mesa 4 (4 asientos) reduce mesas libres y capacidad operativa en vivo
+  store.dispatch(setBlockedTablesLocal([{ table: 4, reason: 'Mantenimiento' }]));
+  const floorBlocked = selectFloorCapacityMetrics(store.getState());
+  assert.equal(floorBlocked.blockedCount, 1);
+  assert.equal(floorBlocked.freeCount, 4);
+  assert.equal(floorBlocked.totalSeats, 22);
+  const reportBlocked = selectReportTurnoMetrics(store.getState());
+  assert.equal(reportBlocked.blockedTables, 1);
+  assert.equal(reportBlocked.totalCap, 22);
 });
 
 test('Optimización con Reselect mantiene estabilidad referencial ante cambios no relacionados', () => {

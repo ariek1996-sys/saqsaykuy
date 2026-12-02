@@ -1,4 +1,4 @@
-import test from 'node:test';import assert from 'node:assert/strict';import {overlaps,available,validate,dateKey,validDate,formatReservationCode,normalizeReservationCode,findReservationByCode} from '../src/reservations.mjs';
+import test from 'node:test';import assert from 'node:assert/strict';import {overlaps,available,validate,dateKey,validDate,formatReservationCode,normalizeReservationCode,findReservationByCode,getTableStatus} from '../src/reservations.mjs';
 const base={id:'a',name:'Cliente demo',phone:'987654321',date:'2030-05-20',time:'19:00',duration:90,table:3,guests:4,status:'confirmed'};const now=new Date('2030-05-19T12:00:00');
 test('rechaza duplicación y cruces parciales, contenidos y envolventes',()=>{for(const [time,duration] of [['19:00',90],['18:30',60],['20:00',60],['19:15',60],['18:30',120]])assert.equal(overlaps(base,{...base,id:'b',time,duration}),true)});
 test('permite reservas consecutivas sin superposición',()=>{assert.equal(overlaps(base,{...base,time:'20:30'}),false);assert.equal(overlaps(base,{...base,time:'18:00',duration:60}),false)});
@@ -33,4 +33,13 @@ test('búsqueda por número de reserva rechaza códigos cortos, inexistentes o a
   assert.match(findReservationByCode(rows,'ZZZZZZZZ').error,/No encontramos/);
   assert.match(findReservationByCode(rows,'ABCDEF').error,/más de una reserva/);
   assert.equal(findReservationByCode(rows,'ABCDEF11').reservation?.id,rows[0].id);
+});
+test('mesas bloqueadas se excluyen de disponibilidad, fallan validación y muestran estado blocked',()=>{
+  const blocked=[{table:4,reason:'Mantenimiento'}];
+  const ids=available([],{...base,guests:4},blocked).map(t=>t.id);
+  assert.deepEqual(ids,[3,5,6]);
+  assert.match(validate([],{...base,table:4},now,blocked),/bloqueada.*Mantenimiento/);
+  const st=getTableStatus([],4,'2030-05-20','19:00',blocked);
+  assert.equal(st.status,'blocked');
+  assert.equal(st.block?.reason,'Mantenimiento');
 });

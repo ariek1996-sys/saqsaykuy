@@ -8,6 +8,7 @@ const eslintConfig = defineConfig([
   globalIgnores([
     "dist/**",
     "dist-xampp/**",
+    "laravel/**",
     ".vinext/**",
     ".wrangler/**",
     ".sites-runtime/**",

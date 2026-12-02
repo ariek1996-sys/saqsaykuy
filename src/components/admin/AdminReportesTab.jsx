@@ -177,6 +177,12 @@ export default function AdminReportesTab() {
                 <strong style={{ color: '#401824' }}>{turnoMetrics.occupiedTables}</strong>
                 <span>Ocupadas</span>
               </div>
+              {turnoMetrics.blockedTables > 0 && (
+                <div className="status-mini-box">
+                  <strong style={{ color: '#475569' }}>{turnoMetrics.blockedTables}</strong>
+                  <span>Bloqueadas</span>
+                </div>
+              )}
             </div>
           </div>
         </div>

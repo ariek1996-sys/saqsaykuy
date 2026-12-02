@@ -9,6 +9,7 @@ import {
   selectHolidaysByYear,
   loadPeruHolidays
 } from '../../store/externalApiSlice.js';
+import { selectBlockedTables } from '../../store/reservationsSlice.js';
 import ModalShell from '../ui/ModalShell.jsx';
 
 export default function ReservationModal({
@@ -23,6 +24,7 @@ export default function ReservationModal({
   const dispatch = useDispatch();
   const allHolidays = useSelector(selectAllLoadedHolidays);
   const holidaysByYear = useSelector(selectHolidaysByYear);
+  const blockedTables = useSelector(selectBlockedTables);
 
   const [draft, setDraft] = useState({
     ...INITIAL_RESERVATION,
@@ -41,7 +43,10 @@ export default function ReservationModal({
     return () => req.abort();
   }, [draftYear, holidaysByYear, dispatch]);
 
-  const availableTables = useMemo(() => available(rows, draft), [rows, draft]);
+  const availableTables = useMemo(
+    () => available(rows, draft, blockedTables),
+    [rows, draft, blockedTables]
+  );
   const isPeak = isPeakHour(draft.time);
   const holidayMatch = useMemo(
     () => findHolidayByDate(allHolidays, draft.date),

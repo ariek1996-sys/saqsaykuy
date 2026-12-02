@@ -3,16 +3,34 @@ import { TABLES, dateKey, getTableStatus } from '../reservations.mjs';
 import { reservationsApi } from '../services/reservationsApi.js';
 
 /**
- * Thunk asíncrono (Fetch API): obtiene la agenda compartida de reservas
+ * Thunk asíncrono (Fetch API): obtiene la agenda compartida de reservas y mesas bloqueadas
  */
 export const fetchReservations = createAsyncThunk(
   'reservations/fetchAll',
   async (_, { rejectWithValue }) => {
     try {
       const data = await reservationsApi.list();
-      return data.rows || [];
+      return {
+        rows: data.rows || [],
+        blockedTables: Array.isArray(data.blockedTables) ? data.blockedTables : []
+      };
     } catch (err) {
       return rejectWithValue(err.message || 'No se pudo cargar la agenda.');
+    }
+  }
+);
+
+/**
+ * Thunk asíncrono (Fetch API · PATCH): bloquea o desbloquea una mesa desde administración
+ */
+export const toggleTableBlock = createAsyncThunk(
+  'reservations/toggleTableBlock',
+  async ({ table, blocked, reason = 'Bloqueada por administración' }, { rejectWithValue }) => {
+    try {
+      const res = await reservationsApi.toggleTableBlock({ table, blocked, reason });
+      return Array.isArray(res.blockedTables) ? res.blockedTables : [];
+    } catch (err) {
+      return rejectWithValue(err.message || 'No se pudo actualizar el bloqueo de la mesa.');
     }
   }
 );
@@ -56,6 +74,7 @@ export const cancelReservation = createAsyncThunk(
 
 const initialState = {
   items: [],
+  blockedTables: [],
   selectedDate: dateKey(),
   query: '',
   statusFilter: 'confirmed', // 'confirmed' | 'all'
@@ -100,6 +119,9 @@ const reservationsSlice = createSlice({
     setReservationsLocal(state, action) {
       state.items = action.payload;
       state.lastSyncedAt = new Date().toISOString();
+    },
+    setBlockedTablesLocal(state, action) {
+      state.blockedTables = Array.isArray(action.payload) ? action.payload : [];
     }
   },
   extraReducers: (builder) => {
@@ -109,13 +131,20 @@ const reservationsSlice = createSlice({
       })
       .addCase(fetchReservations.fulfilled, (state, action) => {
         state.status = 'succeeded';
-        state.items = action.payload;
+        state.items = Array.isArray(action.payload) ? action.payload : action.payload.rows || [];
+        if (!Array.isArray(action.payload) && Array.isArray(action.payload?.blockedTables)) {
+          state.blockedTables = action.payload.blockedTables;
+        }
         state.error = null;
         state.lastSyncedAt = new Date().toISOString();
       })
       .addCase(fetchReservations.rejected, (state, action) => {
         state.status = 'failed';
         state.error = action.payload || action.error?.message || 'Error de sincronización';
+      })
+      .addCase(toggleTableBlock.fulfilled, (state, action) => {
+        state.blockedTables = action.payload;
+        state.error = null;
       })
       .addCase(saveReservation.fulfilled, (state, action) => {
         if (action.payload?.date) {
@@ -135,7 +164,8 @@ export const {
   setFloorViewMode,
   setReportPeriod,
   setReportTurno,
-  setReservationsLocal
+  setReservationsLocal,
+  setBlockedTablesLocal
 } = reservationsSlice.actions;
 
 // ========================================================
@@ -144,6 +174,7 @@ export const {
 // ========================================================
 export const selectReservationsState = (state) => state.reservations;
 export const selectAllReservations = (state) => state.reservations.items;
+export const selectBlockedTables = (state) => state.reservations.blockedTables;
 export const selectSelectedDate = (state) => state.reservations.selectedDate;
 export const selectStatusFilter = (state) => state.reservations.statusFilter;
 export const selectReservationQuery = (state) => state.reservations.query;
@@ -175,22 +206,27 @@ export const selectFilteredReservations = createSelector(
 );
 
 export const selectFloorCapacityMetrics = createSelector(
-  [selectAllReservations, selectSelectedDate, selectTableTime],
-  (items, date, tableTime) => {
+  [selectAllReservations, selectSelectedDate, selectTableTime, selectBlockedTables],
+  (items, date, tableTime, blockedTables) => {
+    const blockedList = TABLES.filter(
+      (t) => getTableStatus(items, t.id, date, tableTime, blockedTables).status === 'blocked'
+    );
     const occTables = TABLES.filter(
-      (t) => getTableStatus(items, t.id, date, tableTime).status === 'occupied'
+      (t) => getTableStatus(items, t.id, date, tableTime, blockedTables).status === 'occupied'
     );
     const upcTables = TABLES.filter(
-      (t) => getTableStatus(items, t.id, date, tableTime).status === 'upcoming'
+      (t) => getTableStatus(items, t.id, date, tableTime, blockedTables).status === 'upcoming'
     );
-    const freeCount = TABLES.length - occTables.length;
+    const freeCount = TABLES.length - occTables.length - blockedList.length;
     const occSeats = occTables.reduce((acc, t) => acc + t.seats, 0);
-    const totalSeats = TABLES.reduce((acc, t) => acc + t.seats, 0);
+    const operationalTables = TABLES.filter((t) => !blockedList.some((b) => b.id === t.id));
+    const totalSeats = operationalTables.reduce((acc, t) => acc + t.seats, 0);
     const pct = totalSeats > 0 ? Math.round((occSeats / totalSeats) * 100) : 0;
 
     return {
       occCount: occTables.length,
       upcCount: upcTables.length,
+      blockedCount: blockedList.length,
       freeCount,
       occSeats,
       totalSeats,
@@ -200,15 +236,21 @@ export const selectFloorCapacityMetrics = createSelector(
 );
 
 export const selectReportTurnoMetrics = createSelector(
-  [selectAllReservations, selectSelectedDate, selectReportTurno],
-  (items, date, reportTurno) => {
+  [selectAllReservations, selectSelectedDate, selectReportTurno, selectBlockedTables],
+  (items, date, reportTurno, blockedTables) => {
     let occupiedTables = 0;
     let upcomingTables = 0;
+    let blockedCount = 0;
     let comensales = 0;
-    const totalCap = TABLES.reduce((acc, t) => acc + t.seats, 0);
+    let totalCap = 0;
 
     for (const table of TABLES) {
-      const st = getTableStatus(items, table.id, date, reportTurno);
+      const st = getTableStatus(items, table.id, date, reportTurno, blockedTables);
+      if (st.status === 'blocked') {
+        blockedCount += 1;
+        continue;
+      }
+      totalCap += table.seats;
       if (st.status === 'occupied') {
         occupiedTables += 1;
         comensales += st.reservation?.guests || 2;
@@ -217,12 +259,13 @@ export const selectReportTurnoMetrics = createSelector(
       }
     }
 
-    const freeTables = TABLES.length - occupiedTables;
+    const freeTables = TABLES.length - occupiedTables - blockedCount;
     const pct = totalCap > 0 ? Math.min(100, Math.round((comensales / totalCap) * 100)) : 0;
 
     return {
       occupiedTables,
       upcomingTables,
+      blockedTables: blockedCount,
       freeTables,
       comensales,
       totalCap,

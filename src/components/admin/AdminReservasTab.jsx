@@ -6,6 +6,7 @@ import { IconPlus, IconCalendar } from '../../admin_icons.jsx';
 import { RESTAURANT_ZONES, TURN_HOURS, prettyDate } from '../../data/constants.js';
 import {
   selectReservationsState,
+  selectBlockedTables,
   selectActiveReservationsByDate,
   selectFilteredReservations,
   selectFloorCapacityMetrics,
@@ -15,7 +16,8 @@ import {
   setTableTime,
   setTableZone,
   setFloorViewMode,
-  cancelReservation
+  cancelReservation,
+  toggleTableBlock
 } from '../../store/reservationsSlice.js';
 import {
   selectHolidayForSelectedDate,
@@ -26,6 +28,15 @@ import { useDebounce } from '../../hooks/useDebounce.js';
 import InteractiveCalendar from './InteractiveCalendar.jsx';
 import TableCard from './TableCard.jsx';
 import ReservationList from './ReservationList.jsx';
+import ModalShell from '../ui/ModalShell.jsx';
+
+const BLOCK_REASON_PRESETS = [
+  'Mantenimiento',
+  'Evento privado',
+  'Limpieza y montaje',
+  'Reserva VIP directa',
+  'Uso interno de salón'
+];
 
 export default function AdminReservasTab() {
   const dispatch = useDispatch();
@@ -38,6 +49,7 @@ export default function AdminReservasTab() {
     tableZone,
     floorViewMode
   } = useSelector(selectReservationsState);
+  const blockedTables = useSelector(selectBlockedTables);
   const activeReservations = useSelector(selectActiveReservationsByDate);
   const filteredReservations = useSelector(selectFilteredReservations);
   const capacity = useSelector(selectFloorCapacityMetrics);
@@ -46,6 +58,12 @@ export default function AdminReservasTab() {
 
   const { showNotice } = useUI();
   const { openNewBooking, openEditBooking, openBookingForTable, setTicket } = useModals();
+
+  // Estado del modal de bloqueo de mesa
+  const [blockingTable, setBlockingTable] = useState(null);
+  const [blockReason, setBlockReason] = useState('Mantenimiento');
+  const [blockBusy, setBlockBusy] = useState(false);
+  const [blockError, setBlockError] = useState('');
 
   // Búsqueda optimizada con debounce
   const [localQuery, setLocalQuery] = useState(query);
@@ -81,8 +99,47 @@ export default function AdminReservasTab() {
     [dispatch, showNotice]
   );
 
+  const handleRequestBlock = useCallback((table) => {
+    setBlockingTable(table);
+    setBlockReason('Mantenimiento');
+    setBlockError('');
+  }, []);
+
+  const handleConfirmBlock = async (e) => {
+    e.preventDefault();
+    if (!blockingTable) return;
+    setBlockBusy(true);
+    setBlockError('');
+    try {
+      const reason = blockReason.trim() || 'Bloqueada por administración';
+      const action = await dispatch(
+        toggleTableBlock({ table: blockingTable.id, blocked: true, reason })
+      );
+      if (toggleTableBlock.fulfilled.match(action)) {
+        showNotice(`Mesa ${blockingTable.id} bloqueada (${reason}). No aceptará nuevas reservas.`);
+        setBlockingTable(null);
+      } else {
+        setBlockError(action.payload || 'No se pudo bloquear la mesa.');
+      }
+    } finally {
+      setBlockBusy(false);
+    }
+  };
+
+  const handleUnblockTable = useCallback(
+    async (table) => {
+      const action = await dispatch(toggleTableBlock({ table: table.id, blocked: false }));
+      if (toggleTableBlock.fulfilled.match(action)) {
+        showNotice(`Mesa ${table.id} desbloqueada y disponible nuevamente.`);
+      } else {
+        alert(action.payload || 'No se pudo desbloquear la mesa.');
+      }
+    },
+    [dispatch, showNotice]
+  );
+
   const renderTable = (t) => {
-    const statusInfo = getTableStatus(rows, t.id, date, tableTime);
+    const statusInfo = getTableStatus(rows, t.id, date, tableTime, blockedTables);
     const res = statusInfo.reservation;
     const isSearchMatch = Boolean(
       query.trim() &&
@@ -103,6 +160,8 @@ export default function AdminReservasTab() {
         onOpenBooking={openBookingForTable}
         onEditReservation={openEditBooking}
         onCancelReservation={handleCancelReservation}
+        onRequestBlock={handleRequestBlock}
+        onUnblockTable={handleUnblockTable}
       />
     );
   };
@@ -220,6 +279,15 @@ export default function AdminReservasTab() {
             <strong>{capacity.occCount}</strong> Ocupadas
           </span>
         </div>
+        {capacity.blockedCount > 0 && (
+          <div className="capacity-badge blocked">
+            <span className="pulse-dot slate" />
+            <span>
+              <strong>{capacity.blockedCount}</strong>{' '}
+              {capacity.blockedCount === 1 ? 'Bloqueada' : 'Bloqueadas'}
+            </span>
+          </div>
+        )}
         <div className="capacity-progress-group">
           <div className="capacity-progress-track">
             <div className="capacity-progress-fill" style={{ width: `${capacity.pct}%` }} />
@@ -236,7 +304,10 @@ export default function AdminReservasTab() {
           {RESTAURANT_ZONES.filter((z) => tableZone === 'all' || z.id === tableZone).map((zone) => {
             const zTables = TABLES.filter((t) => t.zone === zone.name);
             const zOcc = zTables.filter(
-              (t) => getTableStatus(rows, t.id, date, tableTime).status === 'occupied'
+              (t) => getTableStatus(rows, t.id, date, tableTime, blockedTables).status === 'occupied'
+            ).length;
+            const zBlk = zTables.filter(
+              (t) => getTableStatus(rows, t.id, date, tableTime, blockedTables).status === 'blocked'
             ).length;
             return (
               <div key={zone.id} className={`floor-zone-room zone-${zone.id}`}>
@@ -247,6 +318,7 @@ export default function AdminReservasTab() {
                       <h3>{zone.title}</h3>
                       <small>
                         {zone.desc} · {zOcc}/{zTables.length} ocupadas
+                        {zBlk > 0 ? ` · ${zBlk} bloqueada${zBlk > 1 ? 's' : ''}` : ''}
                       </small>
                     </div>
                   </div>
@@ -302,6 +374,65 @@ export default function AdminReservasTab() {
           onCancel={handleCancelReservation}
         />
       </div>
+
+      {/* MODAL PARA BLOQUEAR MESA CON MOTIVO */}
+      {blockingTable && (
+        <ModalShell
+          onClose={() => !blockBusy && setBlockingTable(null)}
+          cardClassName="block-modal-card"
+          eyebrow="❖ CONTROL DE SALÓN · SAQSAYKUY"
+          title={`Bloquear Mesa ${blockingTable.id}`}
+          subtitle={`${blockingTable.zone} · Capacidad ${blockingTable.seats} personas. Mientras permanezca bloqueada no aparecerá disponible para reservas.`}
+        >
+          <form onSubmit={handleConfirmBlock} className="block-table-form">
+            <div className="form-field full">
+              <label>Motivo rápido</label>
+              <div className="block-reason-chips">
+                {BLOCK_REASON_PRESETS.map((preset) => (
+                  <button
+                    key={preset}
+                    type="button"
+                    className={`reason-chip-btn ${blockReason === preset ? 'active' : ''}`}
+                    onClick={() => setBlockReason(preset)}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="form-field full">
+              <label htmlFor="table-block-reason">Detalle del bloqueo</label>
+              <input
+                id="table-block-reason"
+                type="text"
+                required
+                maxLength={120}
+                placeholder="Ej. Mantenimiento, evento privado, reserva VIP…"
+                value={blockReason}
+                onChange={(e) => setBlockReason(e.target.value)}
+                autoFocus
+              />
+            </div>
+
+            {blockError && <div className="error-alert">{blockError}</div>}
+
+            <div className="modal-footer-actions full">
+              <button
+                type="button"
+                className="btn-action-cancel"
+                onClick={() => setBlockingTable(null)}
+                disabled={blockBusy}
+              >
+                Cancelar
+              </button>
+              <button type="submit" className="btn-block-confirm" disabled={blockBusy}>
+                {blockBusy ? 'Bloqueando…' : `🔒 Bloquear Mesa ${blockingTable.id}`}
+              </button>
+            </div>
+          </form>
+        </ModalShell>
+      )}
     </div>
   );
 }

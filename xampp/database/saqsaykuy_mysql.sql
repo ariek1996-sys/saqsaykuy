@@ -104,7 +104,18 @@ END$$
 DELIMITER ;
 
 -- ---------------------------------------------------------------------
--- 3. TABLA DE CATÁLOGO DE CARTA (REFERENCIA EN PHPMYADMIN)
+-- 3. TABLA DE MESAS BLOQUEADAS POR ADMINISTRACIÓN
+-- ---------------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS `table_blocks` (
+  `table_id` INT NOT NULL,
+  `reason` VARCHAR(120) NOT NULL DEFAULT 'Bloqueada por administración',
+  `blocked_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`table_id`),
+  CONSTRAINT `chk_blocked_table` CHECK (`table_id` BETWEEN 1 AND 6)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ---------------------------------------------------------------------
+-- 4. TABLA DE CATÁLOGO DE CARTA (REFERENCIA EN PHPMYADMIN)
 -- ---------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS `menu_products` (
   `id` INT NOT NULL AUTO_INCREMENT,

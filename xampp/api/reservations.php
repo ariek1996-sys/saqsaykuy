@@ -12,7 +12,7 @@ require_once __DIR__ . '/config.php';
 
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store, no-cache, must-revalidate');
-header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+header('Access-Control-Allow-Methods: GET, POST, PUT, PATCH, DELETE, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type');
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'OPTIONS') {
@@ -169,14 +169,59 @@ function generateUuidV4(): string {
     return vsprintf('%s%s-%s-%s-%s-%s%s%s', str_split(bin2hex($bytes), 4));
 }
 
+function ensureTableBlocksSchema(PDO $pdo): void {
+    $pdo->exec("
+        CREATE TABLE IF NOT EXISTS `table_blocks` (
+            `table_id` INT NOT NULL,
+            `reason` VARCHAR(120) NOT NULL DEFAULT 'Bloqueada por administración',
+            `blocked_at` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`table_id`),
+            CONSTRAINT `chk_blocked_table` CHECK (`table_id` BETWEEN 1 AND 6)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    ");
+}
+
+function listBlockedTables(PDO $pdo): array {
+    $stmt = $pdo->query('SELECT `table_id` AS `table`, `reason`, `blocked_at` AS `blockedAt` FROM `table_blocks` ORDER BY `table_id`');
+    return array_map(static fn(array $r) => [
+        'table'     => (int) $r['table'],
+        'reason'    => (string) $r['reason'],
+        'blockedAt' => (string) $r['blockedAt'],
+    ], $stmt->fetchAll());
+}
+
 try {
     $pdo = saqsaykuy_pdo();
+    ensureTableBlocksSchema($pdo);
     $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
     if ($method === 'GET') {
         $stmt = $pdo->query('SELECT ' . SELECT_COLUMNS . ' FROM `reservations` ORDER BY `date`, `time`');
         $rows = array_map('normalizeRow', $stmt->fetchAll());
-        respond(['rows' => $rows]);
+        respond(['rows' => $rows, 'blockedTables' => listBlockedTables($pdo)]);
+    }
+
+    if ($method === 'PATCH') {
+        $p = readJsonInput();
+        $tableId = (int) ($p['table'] ?? 0);
+        if (!isset($p['blocked']) || !is_bool($p['blocked']) || !isset(TABLES_CAP[$tableId])) {
+            respond(['error' => 'Parámetros de bloqueo de mesa inválidos.'], 400);
+        }
+        if ($p['blocked']) {
+            $reason = trim((string) ($p['reason'] ?? 'Bloqueada por administración'));
+            if ($reason === '') $reason = 'Bloqueada por administración';
+            $reason = mb_substr($reason, 0, 120);
+            $stmt = $pdo->prepare("
+                INSERT INTO `table_blocks` (`table_id`, `reason`, `blocked_at`)
+                VALUES (:table_id, :reason, CURRENT_TIMESTAMP)
+                ON DUPLICATE KEY UPDATE `reason` = VALUES(`reason`), `blocked_at` = CURRENT_TIMESTAMP
+            ");
+            $stmt->execute([':table_id' => $tableId, ':reason' => $reason]);
+        } else {
+            $stmt = $pdo->prepare('DELETE FROM `table_blocks` WHERE `table_id` = :table_id');
+            $stmt->execute([':table_id' => $tableId]);
+        }
+        respond(['blockedTables' => listBlockedTables($pdo)]);
     }
 
     if ($method === 'POST' || $method === 'PUT') {
@@ -197,6 +242,13 @@ try {
         $err = validateReservation($record);
         if ($err !== '') {
             respond(['error' => $err], 400);
+        }
+
+        $blkStmt = $pdo->prepare('SELECT `reason` FROM `table_blocks` WHERE `table_id` = :table_id');
+        $blkStmt->execute([':table_id' => $record['table']]);
+        $blk = $blkStmt->fetch();
+        if ($blk) {
+            respond(['error' => "La Mesa {$record['table']} está bloqueada temporalmente ({$blk['reason']}). Elige otra mesa."], 409);
         }
 
         $excludeId = $editing ? (string) ($p['id'] ?? '') : null;
