@@ -130,7 +130,22 @@ export default function AdminPedidosTab() {
   }, [allOrders]);
 
   const availableProducts = products.filter((p) => p.status === 'disponible');
-  const visibleTodayMenu = showAllMenu ? products : products.slice(0, 3);
+  const visibleTodayMenu = showAllMenu ? products : products.slice(0, 6);
+
+  const productPhotoLookup = useMemo(() => {
+    const byId = new Map();
+    const byName = new Map();
+    for (const p of products) {
+      byId.set(p.id, p.image);
+      byName.set(String(p.name || '').toLowerCase(), p.image);
+    }
+    return { byId, byName };
+  }, [products]);
+
+  const getDishPhoto = (item) =>
+    productPhotoLookup.byId.get(item.productId) ||
+    productPhotoLookup.byName.get(String(item.name || '').toLowerCase()) ||
+    './images/platos/lomo-saltado.jpg';
 
   const cartItems = Object.entries(cart)
     .filter(([, qty]) => qty > 0)
@@ -369,11 +384,19 @@ export default function AdminPedidosTab() {
               <ul className="fp-detail-items">
                 {selectedOrder.items.map((item, idx) => (
                   <li key={`${selectedOrder.id}-${idx}`}>
-                    <div>
-                      <strong>
-                        {item.qty} × {item.name}
-                      </strong>
-                      <small>{item.qty === 1 ? '1 porción' : `${item.qty} porciones`}</small>
+                    <div className="fp-detail-item-left">
+                      <img
+                        src={getDishPhoto(item)}
+                        alt={item.name}
+                        className="fp-detail-item-thumb"
+                        loading="lazy"
+                      />
+                      <div>
+                        <strong>
+                          {item.qty} × {item.name}
+                        </strong>
+                        <small>{item.qty === 1 ? '1 porción' : `${item.qty} porciones`}</small>
+                      </div>
                     </div>
                     <span>{formatSoles(item.price * item.qty)}</span>
                   </li>
@@ -448,7 +471,7 @@ export default function AdminPedidosTab() {
               className="fp-toggle-menu-btn"
               onClick={() => setShowAllMenu((prev) => !prev)}
             >
-              {showAllMenu ? 'Ver destacados (3)' : `Ver toda la carta (${products.length})`}
+              {showAllMenu ? 'Ver destacados (6)' : `Ver toda la carta (${products.length})`}
             </button>
           </div>
         </div>
@@ -456,22 +479,31 @@ export default function AdminPedidosTab() {
         <div className="fp-today-menu-grid">
           {visibleTodayMenu.map((dish) => (
             <div key={dish.id} className="fp-dish-mini-card">
-              <div className="fp-dish-mini-top">
-                <strong>{dish.name}</strong>
-                <span>{formatSoles(dish.price)}</span>
+              <div className="fp-dish-mini-photo">
+                <img src={dish.image} alt={dish.name} loading="lazy" decoding="async" />
+                <span className="fp-dish-mini-cat">{dish.category}</span>
+                {dish.status === 'agotado' && (
+                  <span className="fp-dish-mini-out">Agotado</span>
+                )}
               </div>
-              <p>{dish.desc}</p>
-              <button
-                type="button"
-                className={`fp-dish-stock-link ${dish.status === 'disponible' ? 'is-ok' : 'is-out'}`}
-                onClick={() => {
-                  dispatch(toggleProductStatus(dish.id));
-                  showNotice(`Disponibilidad de "${dish.name}" actualizada.`);
-                }}
-                title="Clic para alternar disponibilidad en cocina"
-              >
-                {dish.status === 'disponible' ? '● Disponible' : '○ Agotado'}
-              </button>
+              <div className="fp-dish-mini-body">
+                <div className="fp-dish-mini-top">
+                  <strong>{dish.name}</strong>
+                  <span>{formatSoles(dish.price)}</span>
+                </div>
+                <p>{dish.desc}</p>
+                <button
+                  type="button"
+                  className={`fp-dish-stock-link ${dish.status === 'disponible' ? 'is-ok' : 'is-out'}`}
+                  onClick={() => {
+                    dispatch(toggleProductStatus(dish.id));
+                    showNotice(`Disponibilidad de "${dish.name}" actualizada.`);
+                  }}
+                  title="Clic para alternar disponibilidad en cocina"
+                >
+                  {dish.status === 'disponible' ? '● Disponible' : '○ Agotado'}
+                </button>
+              </div>
             </div>
           ))}
         </div>
@@ -574,9 +606,17 @@ export default function AdminPedidosTab() {
                   const qty = cart[p.id] || 0;
                   return (
                     <div key={p.id} className={`dish-pick-row ${qty > 0 ? 'selected' : ''}`}>
-                      <div>
-                        <strong>{p.name}</strong>
-                        <small>{p.category} · {formatSoles(p.price)}</small>
+                      <div className="dish-pick-info">
+                        <img
+                          src={p.image}
+                          alt={p.name}
+                          className="dish-pick-thumb"
+                          loading="lazy"
+                        />
+                        <div>
+                          <strong>{p.name}</strong>
+                          <small>{p.category} · {formatSoles(p.price)}</small>
+                        </div>
                       </div>
                       <div className="qty-stepper">
                         <button type="button" onClick={() => changeQty(p.id, -1)} disabled={qty === 0}>

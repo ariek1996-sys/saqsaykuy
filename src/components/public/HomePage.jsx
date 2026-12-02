@@ -149,7 +149,7 @@ export default function HomePage() {
           </div>
 
           <div className="featured-dishes-grid">
-            {products.slice(0, 3).map((dish) => (
+            {products.slice(0, 6).map((dish) => (
               <DishCard
                 key={dish.id}
                 dish={dish}
@@ -167,7 +167,7 @@ export default function HomePage() {
           <div className="cocktail-split-box">
             <div className="cocktail-photo">
               <img
-                src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?auto=format&fit=crop&w=800&q=80"
+                src="./images/platos/pisco-sour.jpg"
                 alt="Pisco Sour"
                 loading="lazy"
                 decoding="async"
@@ -220,7 +220,7 @@ export default function HomePage() {
             </div>
             <div className="dessert-img-box">
               <img
-                src="https://images.unsplash.com/photo-1551024709-8f23befc6f87?auto=format&fit=crop&w=800&q=80"
+                src="./images/platos/suspiro-limena.jpg"
                 alt="Suspiro a la limeña"
                 loading="lazy"
                 decoding="async"

@@ -149,8 +149,8 @@ class SaqsaykuyApiTest extends TestCase
 
         $this->getJson('/api/menu')
             ->assertOk()
-            ->assertJsonPath('stats.total', 9)
-            ->assertJsonPath('stats.availableCount', 8)
+            ->assertJsonPath('stats.total', 18)
+            ->assertJsonPath('stats.availableCount', 17)
             ->assertJsonPath('stats.outOfStockCount', 1);
 
         // Reactivar Picarones (id 8)

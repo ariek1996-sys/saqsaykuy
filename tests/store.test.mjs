@@ -148,7 +148,8 @@ test('Optimización con Reselect mantiene estabilidad referencial ante cambios n
 test('Redux menuSlice permite crear, editar, alternar stock y filtrar productos', () => {
   const store = createAppStore();
   const initialStats = selectMenuStats(store.getState());
-  assert.equal(initialStats.total, 9);
+  assert.equal(initialStats.total, 18);
+  assert.equal(initialStats.availableCount, 17);
   assert.equal(initialStats.outOfStockCount, 1);
 
   // Alternar disponibilidad de Picarones (id 8 -> pasa a disponible)
@@ -165,16 +166,16 @@ test('Redux menuSlice permite crear, editar, alternar stock y filtrar productos'
       status: 'disponible',
       badge: 'Especial',
       desc: 'Frijol canario crocante con salsa de mariscos al ají amarillo.',
-      image: 'https://example.com/tacu.jpg',
+      image: './images/platos/tacu-tacu.jpg',
       orders: 0
     })
   );
-  assert.equal(selectMenuStats(store.getState()).total, 10);
+  assert.equal(selectMenuStats(store.getState()).total, 19);
 
   // Filtros combinados
   store.dispatch(setAdminCategoryFilter('criollos'));
   store.dispatch(setAdminStatusFilter('disponible'));
-  store.dispatch(setAdminSearch('tacu'));
+  store.dispatch(setAdminSearch('mariscos'));
   const filtered = selectFilteredAdminProducts(store.getState());
   assert.equal(filtered.length, 1);
   assert.equal(filtered[0].name, 'Tacu tacu con mariscos');

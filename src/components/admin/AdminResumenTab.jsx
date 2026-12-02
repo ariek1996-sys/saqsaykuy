@@ -127,16 +127,19 @@ export default function AdminResumenTab() {
           </div>
 
           <div className="fav-items-list">
-            {products.slice(0, 3).map((fav) => (
-              <div key={fav.id} className="fav-item-row">
-                <img src={fav.image} alt={fav.name} className="fav-thumb" loading="lazy" />
-                <div className="fav-text">
-                  <strong>{fav.name}</strong>
-                  <small>{fav.orders} pedidos</small>
+            {[...products]
+              .sort((a, b) => (b.orders || 0) - (a.orders || 0))
+              .slice(0, 4)
+              .map((fav) => (
+                <div key={fav.id} className="fav-item-row">
+                  <img src={fav.image} alt={fav.name} className="fav-thumb" loading="lazy" />
+                  <div className="fav-text">
+                    <strong>{fav.name}</strong>
+                    <small>{fav.orders} pedidos</small>
+                  </div>
+                  <span className="fav-price">S/ {fav.sales || fav.price * fav.orders}</span>
                 </div>
-                <span className="fav-price">S/ {fav.sales || fav.price * fav.orders}</span>
-              </div>
-            ))}
+              ))}
           </div>
 
           <button type="button" className="btn-card-link" onClick={() => setAdminTab('carta')}>

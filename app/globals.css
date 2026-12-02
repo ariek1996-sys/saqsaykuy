@@ -6760,6 +6760,8 @@ button.btn-assign-floor-link {
 
 .fp-table {
   border-top: 1px solid #efe6da;
+  max-height: 540px;
+  overflow-y: auto;
 }
 
 .fp-table-head {
@@ -6906,9 +6908,27 @@ button.btn-assign-floor-link {
 .fp-detail-items li {
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
+  align-items: center;
+  gap: 10px;
   font-size: 13.5px;
   color: #2b181c;
+}
+
+.fp-detail-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.fp-detail-item-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid #eadfce;
+  background: #f5ece0;
 }
 
 .fp-detail-items li strong {
@@ -7073,10 +7093,86 @@ button.btn-assign-floor-link {
   background: #f1e6d8;
   border: 1px solid #e6d8c6;
   border-radius: 12px;
-  padding: 15px 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.fp-dish-mini-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgba(43, 24, 28, 0.08);
+}
+
+.fp-dish-mini-photo {
+  position: relative;
+  width: 100%;
+  height: 136px;
+  overflow: hidden;
+  background: #e5d6c3;
+}
+
+.fp-dish-mini-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transition: transform 0.25s ease;
+}
+
+.fp-dish-mini-card:hover .fp-dish-mini-photo img {
+  transform: scale(1.04);
+}
+
+.fp-dish-mini-cat {
+  position: absolute;
+  left: 10px;
+  bottom: 8px;
+  background: rgba(43, 24, 28, 0.78);
+  color: #f8f1e7;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  backdrop-filter: blur(4px);
+}
+
+.fp-dish-mini-out {
+  position: absolute;
+  right: 10px;
+  top: 8px;
+  background: #b45309;
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.fp-dish-mini-body {
+  padding: 13px 15px 15px;
   display: flex;
   flex-direction: column;
   gap: 8px;
+  flex: 1;
+}
+
+.dish-pick-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.dish-pick-thumb {
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid #eadfce;
+  background: #f5ece0;
 }
 
 .fp-dish-mini-top {

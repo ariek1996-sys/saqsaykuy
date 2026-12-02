@@ -72,8 +72,7 @@ export default function AdminCartaTab() {
                   status: 'disponible',
                   badge: 'Nuevo en carta',
                   desc: '',
-                  image:
-                    'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=600&q=80',
+                  image: './images/platos/lomo-saltado.jpg',
                   orders: 0
                 })
               );

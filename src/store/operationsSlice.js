@@ -26,16 +26,33 @@ export const DEFAULT_RESTAURANT_SETTINGS = {
 
 export const INITIAL_ORDERS = [
   {
-    id: 'PED-104',
+    id: 'PED-112',
     table: 3,
     zone: 'Salón',
-    customerName: 'Valeria Mendoza',
-    status: 'preparando', // 'pendiente' | 'preparando' | 'listo' | 'entregado' | 'pagado' | 'anulado'
-    createdAt: '19:42',
+    customerName: 'Camila Vargas',
+    status: 'pendiente', // 'pendiente' | 'preparando' | 'listo' | 'entregado' | 'pagado' | 'anulado'
+    createdAt: '20:12',
     paymentMethod: 'Yape / Plin',
-    notes: 'Lomo saltado término medio, sin ají aparte.',
+    notes: 'Nivel: Suave · Sin mariscos por alergia.',
     items: [
-      { productId: 1, name: 'Lomo saltado', price: 48, qty: 2 },
+      { productId: 11, name: 'Arroz con pato a la norteña', price: 54, qty: 1 },
+      { productId: 3, name: 'Causa limeña', price: 29, qty: 1 },
+      { productId: 15, name: 'Chilcano clásico de maracuyá', price: 26, qty: 2 },
+      { productId: 18, name: 'Torta tres leches de lúcuma', price: 22, qty: 1 }
+    ]
+  },
+  {
+    id: 'PED-111',
+    table: 1,
+    zone: 'Salón',
+    customerName: 'Diego Salazar',
+    status: 'pendiente',
+    createdAt: '20:06',
+    paymentMethod: 'Tarjeta',
+    notes: 'Nivel: Picante · Leche de tigre bien picante.',
+    items: [
+      { productId: 10, name: 'Ceviche clásico', price: 46, qty: 2 },
+      { productId: 13, name: 'Anticuchos de corazón', price: 34, qty: 1 },
       { productId: 4, name: 'Pisco sour', price: 29, qty: 2 }
     ]
   },
@@ -55,6 +72,53 @@ export const INITIAL_ORDERS = [
     ]
   },
   {
+    id: 'PED-110',
+    table: 6,
+    zone: 'Privado',
+    customerName: 'Rodrigo Herrera',
+    status: 'preparando',
+    createdAt: '19:48',
+    paymentMethod: 'Tarjeta',
+    notes: 'Cena corporativa · factura a nombre de Estudio Herrera.',
+    items: [
+      { productId: 12, name: 'Seco de asado de tira', price: 52, qty: 2 },
+      { productId: 1, name: 'Lomo saltado', price: 48, qty: 2 },
+      { productId: 14, name: 'Tacu tacu con lomo al jugo', price: 50, qty: 2 },
+      { productId: 4, name: 'Pisco sour', price: 29, qty: 4 },
+      { productId: 7, name: 'Suspiro a la limeña', price: 18, qty: 2 }
+    ]
+  },
+  {
+    id: 'PED-109',
+    table: 4,
+    zone: 'Terraza',
+    customerName: 'Sebastián Delgado',
+    status: 'preparando',
+    createdAt: '19:45',
+    paymentMethod: 'Yape / Plin',
+    notes: 'Nivel: Suave · Sin cebolla en los anticuchos.',
+    items: [
+      { productId: 12, name: 'Seco de asado de tira', price: 52, qty: 1 },
+      { productId: 13, name: 'Anticuchos de corazón', price: 34, qty: 1 },
+      { productId: 16, name: 'Emoliente artesanal helado', price: 14, qty: 2 },
+      { productId: 17, name: 'Arroz con leche clásico', price: 15, qty: 1 }
+    ]
+  },
+  {
+    id: 'PED-104',
+    table: 3,
+    zone: 'Salón',
+    customerName: 'Valeria Mendoza',
+    status: 'preparando',
+    createdAt: '19:42',
+    paymentMethod: 'Yape / Plin',
+    notes: 'Lomo saltado término medio, ají aparte.',
+    items: [
+      { productId: 1, name: 'Lomo saltado', price: 48, qty: 2 },
+      { productId: 4, name: 'Pisco sour', price: 29, qty: 2 }
+    ]
+  },
+  {
     id: 'PED-106',
     table: 2,
     zone: 'Terraza',
@@ -65,7 +129,23 @@ export const INITIAL_ORDERS = [
     notes: 'Postres al final con canela extra.',
     items: [
       { productId: 1, name: 'Lomo saltado', price: 48, qty: 1 },
+      { productId: 10, name: 'Ceviche clásico', price: 46, qty: 1 },
       { productId: 7, name: 'Suspiro a la limeña', price: 18, qty: 2 }
+    ]
+  },
+  {
+    id: 'PED-103',
+    table: 1,
+    zone: 'Salón',
+    customerName: 'Jimena Castillo',
+    status: 'listo',
+    createdAt: '19:15',
+    paymentMethod: 'Pago en el local',
+    notes: 'Cumpleaños · incluir vela en la torta de lúcuma.',
+    items: [
+      { productId: 14, name: 'Tacu tacu con lomo al jugo', price: 50, qty: 2 },
+      { productId: 6, name: 'Refresco de maracuyá', price: 12, qty: 2 },
+      { productId: 18, name: 'Torta tres leches de lúcuma', price: 22, qty: 1 }
     ]
   },
   {
@@ -74,12 +154,29 @@ export const INITIAL_ORDERS = [
     zone: 'Terraza',
     customerName: 'Andrés Quispe',
     status: 'entregado',
-    createdAt: '13:18',
+    createdAt: '14:18',
     paymentMethod: 'Efectivo',
     notes: 'Almuerzo ejecutivo.',
     items: [
       { productId: 3, name: 'Causa limeña', price: 29, qty: 2 },
+      { productId: 2, name: 'Ají de gallina', price: 36, qty: 1 },
       { productId: 6, name: 'Refresco de maracuyá', price: 12, qty: 2 }
+    ]
+  },
+  {
+    id: 'PED-102',
+    table: 2,
+    zone: 'Terraza',
+    customerName: 'Gabriela Chávez',
+    status: 'entregado',
+    createdAt: '14:05',
+    paymentMethod: 'Yape / Plin',
+    notes: 'Intolerante a la lactosa · sin mantequilla.',
+    items: [
+      { productId: 10, name: 'Ceviche clásico', price: 46, qty: 1 },
+      { productId: 13, name: 'Anticuchos de corazón', price: 34, qty: 1 },
+      { productId: 5, name: 'Chicha morada', price: 12, qty: 2 },
+      { productId: 9, name: 'Mazamorra morada', price: 14, qty: 1 }
     ]
   },
   {
@@ -93,8 +190,25 @@ export const INITIAL_ORDERS = [
     notes: 'Celebración corporativa · boleta electrónica.',
     items: [
       { productId: 1, name: 'Lomo saltado', price: 48, qty: 4 },
+      { productId: 11, name: 'Arroz con pato a la norteña', price: 54, qty: 2 },
       { productId: 4, name: 'Pisco sour', price: 29, qty: 4 },
       { productId: 9, name: 'Mazamorra morada', price: 14, qty: 2 }
+    ]
+  },
+  {
+    id: 'PED-101',
+    table: 5,
+    zone: 'Salón',
+    customerName: 'Mateo Benítez',
+    status: 'pagado',
+    createdAt: '13:12',
+    paymentMethod: 'Tarjeta',
+    notes: 'Almuerzo con clientes · factura electrónica.',
+    items: [
+      { productId: 11, name: 'Arroz con pato a la norteña', price: 54, qty: 2 },
+      { productId: 3, name: 'Causa limeña', price: 29, qty: 1 },
+      { productId: 15, name: 'Chilcano clásico de maracuyá', price: 26, qty: 2 },
+      { productId: 17, name: 'Arroz con leche clásico', price: 15, qty: 2 }
     ]
   }
 ];
@@ -109,7 +223,7 @@ export const INITIAL_CUSTOMERS = [
     preferredZone: 'Salón',
     visits: 6,
     totalSpent: 940,
-    lastVisit: '2026-11-28',
+    lastVisit: '2026-12-01',
     allergies: 'Ninguna',
     notes: 'Prefiere mesa junto a la ventana. Celebra aniversario en diciembre.'
   },
@@ -122,7 +236,7 @@ export const INITIAL_CUSTOMERS = [
     preferredZone: 'Terraza',
     visits: 5,
     totalSpent: 685,
-    lastVisit: '2026-11-25',
+    lastVisit: '2026-12-01',
     allergies: 'Sin maní',
     notes: 'Cliente frecuente de fin de semana. Le gusta el Pisco Sour clásico.'
   },
@@ -135,7 +249,7 @@ export const INITIAL_CUSTOMERS = [
     preferredZone: 'Salón',
     visits: 3,
     totalSpent: 520,
-    lastVisit: '2026-11-20',
+    lastVisit: '2026-12-01',
     allergies: 'Alergia a mariscos',
     notes: 'Suele reservar cenas familiares de 6 personas.'
   },
@@ -148,7 +262,7 @@ export const INITIAL_CUSTOMERS = [
     preferredZone: 'Privado',
     visits: 4,
     totalSpent: 1280,
-    lastVisit: '2026-11-18',
+    lastVisit: '2026-12-01',
     allergies: 'Ninguna',
     notes: 'Almuerzos y cenas corporativas en Salón Privado Cava.'
   },
@@ -161,9 +275,126 @@ export const INITIAL_CUSTOMERS = [
     preferredZone: 'Terraza',
     visits: 2,
     totalSpent: 215,
-    lastVisit: '2026-11-14',
+    lastVisit: '2026-12-01',
     allergies: 'Ninguna',
     notes: 'Almuerzos ejecutivos entre semana.'
+  },
+  {
+    id: 'cli-6',
+    name: 'Rodrigo Herrera',
+    phone: '978 432 619',
+    email: 'rherrera@estudiolegal.pe',
+    vip: true,
+    preferredZone: 'Privado',
+    visits: 11,
+    totalSpent: 2460,
+    lastVisit: '2026-12-01',
+    allergies: 'Ninguna',
+    notes: 'Cliente fundador; reserva Mesa 6 para celebraciones y cenas de directorio.'
+  },
+  {
+    id: 'cli-7',
+    name: 'Camila Vargas',
+    phone: '991 345 672',
+    email: 'camila.vargas@gmail.com',
+    vip: true,
+    preferredZone: 'Salón',
+    visits: 9,
+    totalSpent: 1690,
+    lastVisit: '2026-12-01',
+    allergies: 'Alergia a mariscos',
+    notes: 'Fanática del Arroz con pato a la norteña y la Torta tres leches de lúcuma.'
+  },
+  {
+    id: 'cli-8',
+    name: 'Diego Salazar',
+    phone: '984 210 543',
+    email: 'diego.salazar@arquitectura.pe',
+    vip: true,
+    preferredZone: 'Terraza',
+    visits: 8,
+    totalSpent: 1420,
+    lastVisit: '2026-12-01',
+    allergies: 'Ninguna',
+    notes: 'Frecuenta cenas de viernes con amigos; siempre pide Ceviche clásico y Chilcanos.'
+  },
+  {
+    id: 'cli-9',
+    name: 'Jimena Castillo',
+    phone: '934 509 812',
+    email: 'jimena.castillo@hotmail.com',
+    vip: true,
+    preferredZone: 'Salón',
+    visits: 7,
+    totalSpent: 1180,
+    lastVisit: '2026-12-01',
+    allergies: 'Sin maní',
+    notes: 'Celebra cumpleaños familiares en Saqsaykuy; pide vela en el postre.'
+  },
+  {
+    id: 'cli-10',
+    name: 'Sebastián Delgado',
+    phone: '988 123 740',
+    email: 's.delgado@gmail.com',
+    vip: false,
+    preferredZone: 'Terraza',
+    visits: 5,
+    totalSpent: 790,
+    lastVisit: '2026-12-01',
+    allergies: 'Ninguna',
+    notes: 'Suele venir los domingos al mediodía con sus padres; fan del Seco de asado.'
+  },
+  {
+    id: 'cli-11',
+    name: 'Mateo Benítez',
+    phone: '962 781 405',
+    email: 'mbenitez@fintech.pe',
+    vip: false,
+    preferredZone: 'Privado',
+    visits: 4,
+    totalSpent: 980,
+    lastVisit: '2026-12-01',
+    allergies: 'Ninguna',
+    notes: 'Organiza almuerzos con inversionistas; solicita factura electrónica.'
+  },
+  {
+    id: 'cli-12',
+    name: 'Gabriela Chávez',
+    phone: '956 890 124',
+    email: 'gaby.chavez@outlook.com',
+    vip: false,
+    preferredZone: 'Terraza',
+    visits: 3,
+    totalSpent: 410,
+    lastVisit: '2026-12-01',
+    allergies: 'Intolerante a la lactosa',
+    notes: 'Prefiere bebidas naturales como Chicha morada y Emoliente helado.'
+  },
+  {
+    id: 'cli-13',
+    name: 'Renata Morales',
+    phone: '941 625 388',
+    email: 'renata.morales@design.pe',
+    vip: false,
+    preferredZone: 'Salón',
+    visits: 2,
+    totalSpent: 265,
+    lastVisit: '2026-11-26',
+    allergies: 'Sin gluten',
+    notes: 'Prefiere Anticuchos y Ceviche clásico; solicita ají aparte.'
+  },
+  {
+    id: 'cli-14',
+    name: 'Fernando Navarro',
+    phone: '995 670 231',
+    email: 'fnavarro@logistica.pe',
+    vip: false,
+    preferredZone: 'Salón',
+    visits: 1,
+    totalSpent: 168,
+    lastVisit: '2026-11-22',
+    allergies: 'Ninguna',
+    notes: 'Primera visita por recomendación; le encantó el Tacu tacu con lomo.'
   }
 ];
 
