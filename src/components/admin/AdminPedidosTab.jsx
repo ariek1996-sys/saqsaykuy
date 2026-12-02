@@ -1,16 +1,21 @@
 'use client';
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { TABLES } from '../../reservations.mjs';
 import { formatSoles } from '../../data/constants.js';
 import { IconPlus, IconSearch } from '../../admin_icons.jsx';
-import { selectAllProducts } from '../../store/menuSlice.js';
+import {
+  selectAllProducts,
+  selectMenuStats,
+  toggleProductStatus
+} from '../../store/menuSlice.js';
 import { selectActiveReservationsByDate } from '../../store/reservationsSlice.js';
 import {
+  selectAllOrders,
   selectOrderStatusFilter,
   selectOrderSearch,
-  selectOrderStats,
   selectFilteredOrders,
+  selectRestaurantSettings,
   setOrderStatusFilter,
   setOrderSearch,
   addOrder,
@@ -22,41 +27,110 @@ import { useDebounce } from '../../hooks/useDebounce.js';
 import ModalShell from '../ui/ModalShell.jsx';
 
 const STATUS_META = {
-  pendiente: { label: 'Pendiente', next: 'preparando', nextLabel: '👨‍🍳 Enviar a cocina', cls: 'st-pendiente' },
-  preparando: { label: 'En cocina', next: 'listo', nextLabel: '🔔 Marcar listo', cls: 'st-preparando' },
-  listo: { label: 'Listo p/ servir', next: 'entregado', nextLabel: '🍽️ Entregar en mesa', cls: 'st-listo' },
-  entregado: { label: 'Entregado', next: 'pagado', nextLabel: '💳 Cobrar cuenta', cls: 'st-entregado' },
-  pagado: { label: 'Pagado', next: null, nextLabel: null, cls: 'st-pagado' },
-  anulado: { label: 'Anulado', next: null, nextLabel: null, cls: 'st-anulado' }
+  pendiente: {
+    badge: 'Nuevo',
+    detailBadge: 'Pendiente de aceptar',
+    next: 'preparando',
+    nextLabel: 'Aceptar pedido',
+    cls: 'st-nuevo'
+  },
+  preparando: {
+    badge: 'En preparación',
+    detailBadge: 'En preparación',
+    next: 'listo',
+    nextLabel: 'Marcar como listo',
+    cls: 'st-preparando'
+  },
+  listo: {
+    badge: 'Listo',
+    detailBadge: 'Listo para entregar',
+    next: 'entregado',
+    nextLabel: 'Entregar pedido',
+    cls: 'st-listo'
+  },
+  entregado: {
+    badge: 'Entregado',
+    detailBadge: 'Entregado en mesa',
+    next: 'pagado',
+    nextLabel: 'Confirmar cobro',
+    cls: 'st-entregado'
+  },
+  pagado: {
+    badge: 'Pagado',
+    detailBadge: 'Pagado y cerrado',
+    next: null,
+    nextLabel: null,
+    cls: 'st-pagado'
+  },
+  anulado: {
+    badge: 'Anulado',
+    detailBadge: 'Pedido anulado',
+    next: null,
+    nextLabel: null,
+    cls: 'st-anulado'
+  }
 };
 
 export default function AdminPedidosTab() {
   const dispatch = useDispatch();
+  const allOrders = useSelector(selectAllOrders);
   const statusFilter = useSelector(selectOrderStatusFilter);
   const savedSearch = useSelector(selectOrderSearch);
-  const stats = useSelector(selectOrderStats);
   const orders = useSelector(selectFilteredOrders);
   const products = useSelector(selectAllProducts);
+  const menuStats = useSelector(selectMenuStats);
   const activeReservations = useSelector(selectActiveReservationsByDate);
+  const settings = useSelector(selectRestaurantSettings);
   const { showNotice } = useUI();
 
   const [localSearch, setLocalSearch] = useState(savedSearch);
   const debouncedSearch = useDebounce(localSearch, 200);
+  const [showAllMenu, setShowAllMenu] = useState(false);
 
-  // Estado del modal Nuevo Pedido
+  // Pedido seleccionado en el panel Master-Detail (prioriza el primer pedido "Nuevo")
+  const [selectedOrderId, setSelectedOrderId] = useState(() => {
+    const firstNew = allOrders.find((o) => o.status === 'pendiente');
+    return firstNew?.id || allOrders[0]?.id || null;
+  });
+
+  // Estado del modal Nueva Comanda
   const [modalOpen, setModalOpen] = useState(false);
   const [tableId, setTableId] = useState(1);
   const [customerName, setCustomerName] = useState('');
-  const [paymentMethod, setPaymentMethod] = useState('Yape / Plin');
+  const [paymentMethod, setPaymentMethod] = useState('Pago en el local');
+  const [spiceLevel, setSpiceLevel] = useState('Suave');
   const [notes, setNotes] = useState('');
-  const [cart, setCart] = useState({}); // { [productId]: qty }
+  const [cart, setCart] = useState({});
   const [formError, setFormError] = useState('');
 
   useEffect(() => {
     dispatch(setOrderSearch(debouncedSearch));
   }, [debouncedSearch, dispatch]);
 
+  const selectedOrder = useMemo(() => {
+    return (
+      orders.find((o) => o.id === selectedOrderId) ||
+      allOrders.find((o) => o.id === selectedOrderId) ||
+      orders[0] ||
+      null
+    );
+  }, [orders, allOrders, selectedOrderId]);
+
+  const kpiCounts = useMemo(() => {
+    const valid = allOrders.filter((o) => o.status !== 'anulado');
+    const nuevos = valid.filter((o) => o.status === 'pendiente').length;
+    const enCocina = valid.filter((o) =>
+      ['preparando', 'listo'].includes(o.status)
+    ).length;
+    return {
+      delDia: valid.length,
+      nuevos,
+      enCocina
+    };
+  }, [allOrders]);
+
   const availableProducts = products.filter((p) => p.status === 'disponible');
+  const visibleTodayMenu = showAllMenu ? products : products.slice(0, 3);
 
   const cartItems = Object.entries(cart)
     .filter(([, qty]) => qty > 0)
@@ -81,7 +155,8 @@ export default function AdminPedidosTab() {
   function handleOpenNewOrder() {
     setTableId(1);
     setCustomerName('');
-    setPaymentMethod('Yape / Plin');
+    setPaymentMethod('Pago en el local');
+    setSpiceLevel('Suave');
     setNotes('');
     setCart({});
     setFormError('');
@@ -95,181 +170,321 @@ export default function AdminPedidosTab() {
       return;
     }
     const tableObj = TABLES.find((t) => t.id === Number(tableId));
+    const combinedNotes = [
+      `Nivel: ${spiceLevel}`,
+      notes.trim()
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
     dispatch(
       addOrder({
         table: Number(tableId),
         zone: tableObj?.zone || 'Salón',
         customerName: customerName.trim() || `Mesa ${tableId}`,
         paymentMethod,
-        notes: notes.trim(),
+        notes: combinedNotes,
         items: cartItems
       })
     );
     setModalOpen(false);
-    showNotice(`Comanda creada para Mesa ${tableId} (${formatSoles(cartTotal)}).`);
+    setSelectedOrderId(null);
+    showNotice(`Nuevo pedido registrado para Mesa ${tableId} (${formatSoles(cartTotal)}).`);
   }
 
   function handleAdvance(order) {
     const meta = STATUS_META[order.status];
     if (!meta?.next) return;
     dispatch(updateOrderStatus({ id: order.id, status: meta.next }));
-    showNotice(`Pedido ${order.id} actualizado a "${STATUS_META[meta.next].label}".`);
+    showNotice(`Pedido #${order.id} actualizado a "${STATUS_META[meta.next].detailBadge}".`);
   }
 
   function handleCancelOrder(order) {
-    if (!window.confirm(`¿Deseas anular el pedido ${order.id} de ${order.customerName}?`)) return;
+    if (!window.confirm(`¿Deseas anular el pedido #${order.id} de ${order.customerName}?`)) return;
     dispatch(updateOrderStatus({ id: order.id, status: 'anulado' }));
-    showNotice(`Pedido ${order.id} anulado.`);
+    showNotice(`Pedido #${order.id} anulado.`);
   }
 
+  const selectedMeta = selectedOrder
+    ? STATUS_META[selectedOrder.status] || STATUS_META.pendiente
+    : null;
+
   return (
-    <div className="tab-pedidos-content">
-      <div className="carta-header-row">
+    <div className="figma-pedidos-shell">
+      {/* CABECERA EDITORIAL (FIGMA ADMIN · PEDIDOS DE HOY) */}
+      <div className="fp-header-row">
         <div>
-          <h2>Gestión de Pedidos y Comandas</h2>
-          <p className="greeting-sub">
-            Control de comandas de salón y cocina sincronizado con el stock disponible en carta.
-          </p>
+          <span className="fp-eyebrow">
+            {(settings.name || 'SAQSAYKUY').toUpperCase()} · GESTIÓN DEL RESTAURANTE
+          </span>
+          <h2 className="fp-page-title">Pedidos de hoy</h2>
         </div>
-        <div className="carta-header-btns">
+
+        <div className="fp-header-right">
           <button type="button" className="btn-primary-wine" onClick={handleOpenNewOrder}>
             <IconPlus size={14} />
             <span>Nueva comanda</span>
           </button>
+          <div className="fp-status-stack">
+            <span className={`fp-local-pill ${settings.isOpen ? 'open' : 'closed'}`}>
+              {settings.isOpen ? 'Local abierto' : 'Local cerrado'}
+            </span>
+            <small>Sincronizado en vivo</small>
+          </div>
         </div>
       </div>
 
-      {/* 4 KPI CHIPS SUPERIORES */}
-      <div className="carta-stat-chips-grid">
-        <div className="stat-chip">
-          <strong>{stats.activeCount}</strong> <span>Pedidos activos</span>
+      {/* 3 TARJETAS KPI SUPERIORES (EXACTO AL DISEÑO FIGMA) */}
+      <div className="fp-kpi-grid-3">
+        <div className="fp-kpi-card">
+          <div className="fp-kpi-top">
+            <span>Pedidos del día</span>
+            <span className="fp-kpi-dot neutral" />
+          </div>
+          <strong>{kpiCounts.delDia}</strong>
+          <small>Recibidos en el restaurante</small>
         </div>
-        <div className="stat-chip">
-          <strong className="text-warn">{stats.kitchenCount}</strong> <span>En cola / cocina</span>
+
+        <div className="fp-kpi-card">
+          <div className="fp-kpi-top">
+            <span>Nuevos</span>
+            <span className="fp-kpi-dot amber" />
+          </div>
+          <strong>{kpiCounts.nuevos}</strong>
+          <small>Pendientes de confirmar</small>
         </div>
-        <div className="stat-chip">
-          <strong style={{ color: '#15803d' }}>{stats.readyCount}</strong> <span>Listos para servir</span>
-        </div>
-        <div className="stat-chip">
-          <strong>{formatSoles(stats.totalRevenue)}</strong> <span>Facturación en comandas</span>
+
+        <div className="fp-kpi-card">
+          <div className="fp-kpi-top">
+            <span>En cocina</span>
+            <span className="fp-kpi-dot green" />
+          </div>
+          <strong>{kpiCounts.enCocina}</strong>
+          <small>En preparación</small>
         </div>
       </div>
 
-      {/* BARRA DE FILTROS Y BUSCADOR */}
-      <div className="ops-toolbar-card">
-        <div className="carta-category-tabs">
-          {[
-            { key: 'todos', label: `Todos (${stats.total})` },
-            { key: 'pendiente', label: 'Pendientes' },
-            { key: 'preparando', label: 'En cocina' },
-            { key: 'listo', label: 'Listos' },
-            { key: 'entregado', label: 'Entregados' },
-            { key: 'pagado', label: 'Pagados' }
-          ].map((tab) => (
+      {/* ZONA PRINCIPAL MASTER-DETAIL (ÚLTIMOS PEDIDOS + PEDIDO SELECCIONADO) */}
+      <div className="fp-master-detail-grid">
+        {/* COLUMNA IZQUIERDA: ÚLTIMOS PEDIDOS */}
+        <section className="fp-panel-card fp-orders-list-card">
+          <div className="fp-panel-head">
+            <div>
+              <h3>Últimos pedidos</h3>
+            </div>
+            <span className="fp-panel-meta">{orders.length} pedidos</span>
+          </div>
+
+          <div className="fp-filter-bar">
+            <div className="fp-filter-pills">
+              {[
+                { key: 'todos', label: 'Todos' },
+                { key: 'pendiente', label: `Nuevos (${kpiCounts.nuevos})` },
+                { key: 'preparando', label: 'En preparación' },
+                { key: 'listo', label: 'Listos' },
+                { key: 'pagado', label: 'Pagados' }
+              ].map((tab) => (
+                <button
+                  key={tab.key}
+                  type="button"
+                  className={statusFilter === tab.key ? 'active' : ''}
+                  onClick={() => dispatch(setOrderStatusFilter(tab.key))}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="fp-search-box">
+              <IconSearch size={14} className="search-prefix-icon" />
+              <input
+                type="search"
+                placeholder="Buscar #pedido, cliente o plato…"
+                value={localSearch}
+                onChange={(e) => setLocalSearch(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="fp-table">
+            <div className="fp-table-head">
+              <span>PEDIDO Y CLIENTE</span>
+              <span>ESTADO</span>
+              <span style={{ textAlign: 'right' }}>TOTAL</span>
+            </div>
+
+            {orders.length === 0 ? (
+              <div className="fp-table-empty">
+                No hay pedidos con el filtro seleccionado.
+              </div>
+            ) : (
+              orders.map((order) => {
+                const meta = STATUS_META[order.status] || STATUS_META.pendiente;
+                const total = calcOrderTotal(order);
+                const isSelected = selectedOrder?.id === order.id;
+                return (
+                  <button
+                    key={order.id}
+                    type="button"
+                    className={`fp-table-row ${isSelected ? 'is-selected' : ''}`}
+                    onClick={() => setSelectedOrderId(order.id)}
+                  >
+                    <div className="fp-row-client">
+                      <strong>#{order.id}</strong>
+                      <small>
+                        {order.customerName} · {order.createdAt} · Mesa {order.table}
+                      </small>
+                    </div>
+                    <div>
+                      <span className={`fp-status-badge ${meta.cls}`}>{meta.badge}</span>
+                    </div>
+                    <strong className="fp-row-total">{formatSoles(total)}</strong>
+                  </button>
+                );
+              })
+            )}
+          </div>
+
+          <p className="fp-panel-footnote">
+            Los importes se cobran al recoger o al cerrar la cuenta en el local.
+          </p>
+        </section>
+
+        {/* COLUMNA DERECHA: DETALLE DEL PEDIDO SELECCIONADO */}
+        <aside className="fp-panel-card fp-order-detail-card">
+          {selectedOrder && selectedMeta ? (
+            <>
+              <div className="fp-detail-top">
+                <h3>Pedido #{selectedOrder.id}</h3>
+                <p className="fp-detail-sub">
+                  {selectedOrder.customerName} · {selectedOrder.createdAt} · Mesa {selectedOrder.table} ({selectedOrder.zone})
+                </p>
+                <span className={`fp-status-badge large ${selectedMeta.cls}`}>
+                  {selectedMeta.detailBadge}
+                </span>
+              </div>
+
+              <div className="fp-detail-divider" />
+
+              <ul className="fp-detail-items">
+                {selectedOrder.items.map((item, idx) => (
+                  <li key={`${selectedOrder.id}-${idx}`}>
+                    <div>
+                      <strong>
+                        {item.qty} × {item.name}
+                      </strong>
+                      <small>{item.qty === 1 ? '1 porción' : `${item.qty} porciones`}</small>
+                    </div>
+                    <span>{formatSoles(item.price * item.qty)}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="fp-detail-meta-box">
+                <div>
+                  <small>Modalidad y pago</small>
+                  <strong>
+                    Mesa {selectedOrder.table} ({selectedOrder.zone}) · {selectedOrder.paymentMethod}
+                  </strong>
+                </div>
+                {selectedOrder.notes && (
+                  <p className="fp-detail-note">📝 {selectedOrder.notes}</p>
+                )}
+              </div>
+
+              <div className="fp-detail-total-row">
+                <span>Importe total</span>
+                <strong>{formatSoles(calcOrderTotal(selectedOrder))}</strong>
+              </div>
+
+              {selectedMeta.next ? (
+                <button
+                  type="button"
+                  className="fp-btn-accept-full"
+                  onClick={() => handleAdvance(selectedOrder)}
+                >
+                  {selectedMeta.nextLabel}
+                </button>
+              ) : (
+                <div className="fp-detail-closed-banner">
+                  {selectedOrder.status === 'pagado'
+                    ? '✓ Pedido completado y cobrado'
+                    : 'Pedido anulado'}
+                </div>
+              )}
+
+              {!['pagado', 'anulado'].includes(selectedOrder.status) && (
+                <button
+                  type="button"
+                  className="fp-btn-cancel-link"
+                  onClick={() => handleCancelOrder(selectedOrder)}
+                >
+                  Anular pedido
+                </button>
+              )}
+
+              <small className="fp-detail-hint">
+                Estado sincronizado en vivo con cocina y recepción.
+              </small>
+            </>
+          ) : (
+            <div className="fp-table-empty">
+              Selecciona un pedido de la lista para ver sus detalles y gestionarlo.
+            </div>
+          )}
+        </aside>
+      </div>
+
+      {/* SECCIÓN INFERIOR: LA CARTA DE HOY (EXACTO AL DISEÑO FIGMA) */}
+      <section className="fp-today-menu-section">
+        <div className="fp-today-menu-head">
+          <h3>La carta de hoy</h3>
+          <div className="fp-today-menu-right">
+            <span>
+              {menuStats.availableCount} disponibles · {menuStats.outOfStockCount} agotado
+            </span>
             <button
-              key={tab.key}
               type="button"
-              className={statusFilter === tab.key ? 'active' : ''}
-              onClick={() => dispatch(setOrderStatusFilter(tab.key))}
+              className="fp-toggle-menu-btn"
+              onClick={() => setShowAllMenu((prev) => !prev)}
             >
-              {tab.label}
+              {showAllMenu ? 'Ver destacados (3)' : `Ver toda la carta (${products.length})`}
             </button>
+          </div>
+        </div>
+
+        <div className="fp-today-menu-grid">
+          {visibleTodayMenu.map((dish) => (
+            <div key={dish.id} className="fp-dish-mini-card">
+              <div className="fp-dish-mini-top">
+                <strong>{dish.name}</strong>
+                <span>{formatSoles(dish.price)}</span>
+              </div>
+              <p>{dish.desc}</p>
+              <button
+                type="button"
+                className={`fp-dish-stock-link ${dish.status === 'disponible' ? 'is-ok' : 'is-out'}`}
+                onClick={() => {
+                  dispatch(toggleProductStatus(dish.id));
+                  showNotice(`Disponibilidad de "${dish.name}" actualizada.`);
+                }}
+                title="Clic para alternar disponibilidad en cocina"
+              >
+                {dish.status === 'disponible' ? '● Disponible' : '○ Agotado'}
+              </button>
+            </div>
           ))}
         </div>
+      </section>
 
-        <div className="search-input-wrap" style={{ minWidth: 250 }}>
-          <IconSearch size={15} className="search-prefix-icon" />
-          <input
-            type="search"
-            placeholder="Buscar pedido, mesa, cliente o plato…"
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
-            className="input-menu-search"
-          />
-        </div>
-      </div>
-
-      {/* GRILLA DE COMANDAS */}
-      {orders.length === 0 ? (
-        <div className="ops-empty-box">
-          <p>No hay pedidos que coincidan con el filtro seleccionado.</p>
-        </div>
-      ) : (
-        <div className="orders-cards-grid">
-          {orders.map((order) => {
-            const meta = STATUS_META[order.status] || STATUS_META.pendiente;
-            const total = calcOrderTotal(order);
-            return (
-              <article key={order.id} className={`order-ticket-card ${meta.cls}`}>
-                <div className="order-card-head">
-                  <div>
-                    <span className="order-code-tag">{order.id}</span>
-                    <strong className="order-table-title">
-                      Mesa {order.table} · {order.zone}
-                    </strong>
-                  </div>
-                  <span className={`order-status-pill ${meta.cls}`}>{meta.label}</span>
-                </div>
-
-                <div className="order-meta-sub">
-                  <span>👤 {order.customerName}</span>
-                  <span>🕒 {order.createdAt} h · {order.paymentMethod}</span>
-                </div>
-
-                <ul className="order-items-ul">
-                  {order.items.map((item, idx) => (
-                    <li key={`${order.id}-${idx}`}>
-                      <span>
-                        <strong>{item.qty}×</strong> {item.name}
-                      </span>
-                      <span>{formatSoles(item.price * item.qty)}</span>
-                    </li>
-                  ))}
-                </ul>
-
-                {order.notes && <p className="order-kitchen-note">📝 {order.notes}</p>}
-
-                <div className="order-card-footer">
-                  <div className="order-total-col">
-                    <small>Total</small>
-                    <strong>{formatSoles(total)}</strong>
-                  </div>
-
-                  <div className="order-actions-pair">
-                    {meta.next && (
-                      <button
-                        type="button"
-                        className="btn-order-advance"
-                        onClick={() => handleAdvance(order)}
-                      >
-                        {meta.nextLabel}
-                      </button>
-                    )}
-                    {!['pagado', 'anulado'].includes(order.status) && (
-                      <button
-                        type="button"
-                        className="btn-t-action-pill release"
-                        onClick={() => handleCancelOrder(order)}
-                      >
-                        Anular
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-
-      {/* MODAL NUEVA COMANDA */}
+      {/* MODAL NUEVA COMANDA (CON SELECTOR SUAVE / PICANTE INSPIRADO EN FIGMA) */}
       {modalOpen && (
         <ModalShell
           onClose={() => setModalOpen(false)}
           cardClassName="order-modal-card"
           eyebrow="❖ COMANDA DE SALÓN · SAQSAYKUY"
           title="Registrar Nuevo Pedido"
-          subtitle="Selecciona la mesa, el comensal y los platos disponibles en cocina."
+          subtitle="Selecciona mesa, nivel de picante y platos disponibles en cocina."
         >
           <form onSubmit={handleCreateOrder} className="order-create-form">
             <div className="two-cols-field">
@@ -293,9 +508,9 @@ export default function AdminPedidosTab() {
                   value={paymentMethod}
                   onChange={(e) => setPaymentMethod(e.target.value)}
                 >
+                  <option value="Pago en el local">Pago en el local</option>
                   <option value="Yape / Plin">Yape / Plin</option>
                   <option value="Tarjeta">Tarjeta Visa / Mastercard</option>
-                  <option value="Efectivo">Efectivo</option>
                 </select>
               </div>
             </div>
@@ -327,6 +542,29 @@ export default function AdminPedidosTab() {
                   ))}
                 </div>
               )}
+            </div>
+
+            <div className="form-field full">
+              <label>¿Qué tan picante? (incluido en el precio)</label>
+              <div className="fp-spice-grid">
+                {[
+                  { key: 'Suave', desc: 'Todo el sabor, sin picante' },
+                  { key: 'Picante', desc: 'Un toque intenso de ají' }
+                ].map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    className={`fp-spice-option ${spiceLevel === opt.key ? 'active' : ''}`}
+                    onClick={() => setSpiceLevel(opt.key)}
+                  >
+                    <span className="fp-spice-radio" />
+                    <div>
+                      <strong>{opt.key}</strong>
+                      <small>{opt.desc}</small>
+                    </div>
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="form-field full">
@@ -382,7 +620,7 @@ export default function AdminPedidosTab() {
                 Cancelar
               </button>
               <button type="submit" className="btn-action-confirm">
-                Enviar Comanda a Cocina
+                Confirmar pedido · {formatSoles(cartTotal)}
               </button>
             </div>
           </form>
