@@ -2,7 +2,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { dateKey, endTime, available, isPeakHour } from '../../reservations.mjs';
-import { INITIAL_RESERVATION } from '../../data/constants.js';
+import { INITIAL_RESERVATION, formatSoles } from '../../data/constants.js';
 import { findHolidayByDate } from '../../services/externalApi.js';
 import {
   selectAllLoadedHolidays,
@@ -10,6 +10,7 @@ import {
   loadPeruHolidays
 } from '../../store/externalApiSlice.js';
 import { selectBlockedTables } from '../../store/reservationsSlice.js';
+import { selectRestaurantSettings } from '../../store/operationsSlice.js';
 import ModalShell from '../ui/ModalShell.jsx';
 
 export default function ReservationModal({
@@ -25,9 +26,11 @@ export default function ReservationModal({
   const allHolidays = useSelector(selectAllLoadedHolidays);
   const holidaysByYear = useSelector(selectHolidaysByYear);
   const blockedTables = useSelector(selectBlockedTables);
+  const settings = useSelector(selectRestaurantSettings);
 
   const [draft, setDraft] = useState({
     ...INITIAL_RESERVATION,
+    duration: settings.defaultDuration || 90,
     date,
     ...(initial || {})
   });
@@ -229,7 +232,7 @@ export default function ReservationModal({
               ? 'Guardando…'
               : isAdmin || draft.id
               ? 'Guardar Cambios'
-              : 'Continuar al Pago (S/. 50.00) →'}
+              : `Continuar al Pago (${formatSoles(settings.depositAmount)}) →`}
           </button>
         </div>
       </form>

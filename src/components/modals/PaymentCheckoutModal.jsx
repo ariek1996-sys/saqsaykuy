@@ -1,11 +1,15 @@
 'use client';
 import React, { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { TABLES } from '../../reservations.mjs';
-import { prettyDate } from '../../data/constants.js';
+import { prettyDate, formatSoles } from '../../data/constants.js';
+import { selectRestaurantSettings } from '../../store/operationsSlice.js';
 import ModalShell from '../ui/ModalShell.jsx';
 
 export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, onClose }) {
-  const [method, setMethod] = useState('yape');
+  const settings = useSelector(selectRestaurantSettings);
+  const initialMethod = settings.acceptYape ? 'yape' : settings.acceptCard ? 'tarjeta' : 'efectivo';
+  const [method, setMethod] = useState(initialMethod);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const [opCode, setOpCode] = useState('');
@@ -15,6 +19,7 @@ export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, 
   const [cardCvv, setCardCvv] = useState('');
 
   const tableObj = TABLES.find((t) => t.id === Number(draft.table));
+  const depositFormatted = formatSoles(settings.depositAmount);
 
   function handleProcessPayment(e) {
     e.preventDefault();
@@ -30,7 +35,7 @@ export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, 
               : method === 'tarjeta'
               ? 'Tarjeta Débito/Crédito'
               : 'Pago en Local',
-          amount: 'S/. 50.00',
+          amount: depositFormatted,
           transactionId: 'SAQ-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
           date: new Date().toLocaleDateString('es-PE')
         });
@@ -69,7 +74,7 @@ export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, 
         <div className="sum-divider" />
         <div className="sum-line total">
           <span>Monto de Garantía:</span>
-          <strong className="amount-gold">S/. 50.00</strong>
+          <strong className="amount-gold">{depositFormatted}</strong>
         </div>
         <small className="sum-note">
           * Descontado al 100% de tu consumo al momento de pagar tu cuenta en el restaurante.
@@ -77,27 +82,33 @@ export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, 
       </div>
 
       <div className="payment-tabs-row">
-        <button
-          type="button"
-          className={`pay-method-btn ${method === 'yape' ? 'active' : ''}`}
-          onClick={() => setMethod('yape')}
-        >
-          Yape / Plin
-        </button>
-        <button
-          type="button"
-          className={`pay-method-btn ${method === 'tarjeta' ? 'active' : ''}`}
-          onClick={() => setMethod('tarjeta')}
-        >
-          Tarjeta Visa / Mastercard
-        </button>
-        <button
-          type="button"
-          className={`pay-method-btn ${method === 'efectivo' ? 'active' : ''}`}
-          onClick={() => setMethod('efectivo')}
-        >
-          Pago en Local
-        </button>
+        {settings.acceptYape && (
+          <button
+            type="button"
+            className={`pay-method-btn ${method === 'yape' ? 'active' : ''}`}
+            onClick={() => setMethod('yape')}
+          >
+            Yape / Plin
+          </button>
+        )}
+        {settings.acceptCard && (
+          <button
+            type="button"
+            className={`pay-method-btn ${method === 'tarjeta' ? 'active' : ''}`}
+            onClick={() => setMethod('tarjeta')}
+          >
+            Tarjeta Visa / Mastercard
+          </button>
+        )}
+        {settings.acceptCash && (
+          <button
+            type="button"
+            className={`pay-method-btn ${method === 'efectivo' ? 'active' : ''}`}
+            onClick={() => setMethod('efectivo')}
+          >
+            Pago en Local
+          </button>
+        )}
       </div>
 
       <form onSubmit={handleProcessPayment} className="checkout-form">
@@ -113,8 +124,8 @@ export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, 
               </div>
               <div className="qr-info">
                 <p>Escanea el código QR o transfiere al número:</p>
-                <strong className="yape-phone">987 654 321</strong>
-                <small>Titular: Restaurante Saqsaykuy S.A.C.</small>
+                <strong className="yape-phone">{settings.yapeNumber}</strong>
+                <small>Titular: Restaurante {settings.name} S.A.C.</small>
               </div>
             </div>
             <div className="form-field full">
@@ -182,7 +193,7 @@ export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, 
           <div className="cash-policy-box">
             <p>
               ✓ <strong>Compromiso de Asistencia:</strong> Tu mesa quedará bloqueada en la agenda del restaurante.
-              Te solicitamos llegar dentro de los primeros 15 minutos de tolerancia para validar tu reserva.
+              Te solicitamos llegar dentro de los primeros {settings.toleranceMinutes} minutos de tolerancia para validar tu reserva.
             </p>
           </div>
         )}
@@ -194,7 +205,7 @@ export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, 
             ← Volver
           </button>
           <button type="submit" className="btn-pay-submit" disabled={processing}>
-            {processing ? 'Procesando Pago Seguro…' : 'Pagar S/. 50.00 y Confirmar'}
+            {processing ? 'Procesando Pago Seguro…' : `Pagar ${depositFormatted} y Confirmar`}
           </button>
         </div>
       </form>

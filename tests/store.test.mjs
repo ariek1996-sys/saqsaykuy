@@ -28,6 +28,18 @@ import {
   selectHolidaysSource,
   selectHolidayForSelectedDate
 } from '../src/store/externalApiSlice.js';
+import {
+  addOrder,
+  updateOrderStatus,
+  saveCustomer,
+  toggleCustomerVip,
+  updateRestaurantSettings,
+  resetRestaurantSettings,
+  selectOrderStats,
+  selectUnifiedCustomers,
+  selectCustomerStats,
+  selectRestaurantSettings
+} from '../src/store/operationsSlice.js';
 
 const sampleRows = [
   {
@@ -193,4 +205,56 @@ test('Redux externalApiSlice integra thunk loadPeruHolidays (Axios) y detecta fe
   // Fecha normal no es feriado
   store.dispatch(setSelectedDate('2027-07-15'));
   assert.equal(selectHolidayForSelectedDate(store.getState()), null);
+});
+
+test('Redux operationsSlice gestiona Pedidos, CRM Clientes sincronizado con Reservas y Configuración', () => {
+  const store = createAppStore();
+
+  // 1. Pedidos: crear comanda y avanzar estado
+  const initialOrders = selectOrderStats(store.getState());
+  store.dispatch(
+    addOrder({
+      table: 3,
+      zone: 'Salón',
+      customerName: 'Cliente Nuevo',
+      items: [{ productId: 1, name: 'Lomo saltado', price: 48, qty: 2 }]
+    })
+  );
+  assert.equal(selectOrderStats(store.getState()).total, initialOrders.total + 1);
+  const newestId = store.getState().operations.orders[0].id;
+  store.dispatch(updateOrderStatus({ id: newestId, status: 'pagado' }));
+  assert.equal(store.getState().operations.orders[0].status, 'pagado');
+
+  // 2. Clientes CRM: fusiona automáticamente reservas reales + alta manual + VIP
+  store.dispatch(setReservationsLocal(sampleRows));
+  const unified = selectUnifiedCustomers(store.getState());
+  assert.ok(unified.some((c) => c.name === 'Carlos Ruiz'));
+  store.dispatch(
+    saveCustomer({
+      name: 'Mariana Torres',
+      phone: '955 444 333',
+      email: 'mariana@test.pe',
+      preferredZone: 'Terraza',
+      vip: false
+    })
+  );
+  const mariana = selectUnifiedCustomers(store.getState()).find((c) => c.name === 'Mariana Torres');
+  assert.ok(mariana);
+  store.dispatch(toggleCustomerVip(mariana.id));
+  assert.equal(
+    selectUnifiedCustomers(store.getState()).find((c) => c.id === mariana.id)?.vip,
+    true
+  );
+  assert.ok(selectCustomerStats(store.getState()).vipCount >= 4);
+
+  // 3. Configuración: actualizar depósito, estado abierto/cerrado y restaurar
+  store.dispatch(updateRestaurantSettings({ depositAmount: 70, isOpen: false, toleranceMinutes: 20 }));
+  const updatedCfg = selectRestaurantSettings(store.getState());
+  assert.equal(updatedCfg.depositAmount, 70);
+  assert.equal(updatedCfg.isOpen, false);
+  assert.equal(updatedCfg.toleranceMinutes, 20);
+
+  store.dispatch(resetRestaurantSettings());
+  assert.equal(selectRestaurantSettings(store.getState()).depositAmount, 50);
+  assert.equal(selectRestaurantSettings(store.getState()).isOpen, true);
 });

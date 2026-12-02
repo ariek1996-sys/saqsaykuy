@@ -1,18 +1,20 @@
 'use client';
 import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { TURN_HOURS, WEEKLY_SALES_DATA } from '../../data/constants.js';
+import { TURN_HOURS, WEEKLY_SALES_DATA, formatSoles } from '../../data/constants.js';
 import {
   selectReservationsState,
   selectReportTurnoMetrics,
   setReportPeriod,
   setReportTurno
 } from '../../store/reservationsSlice.js';
+import { selectRestaurantSettings } from '../../store/operationsSlice.js';
 
 export default function AdminReportesTab() {
   const dispatch = useDispatch();
   const { reportPeriod, reportTurno } = useSelector(selectReservationsState);
   const turnoMetrics = useSelector(selectReportTurnoMetrics);
+  const settings = useSelector(selectRestaurantSettings);
 
   return (
     <div className="tab-reportes-content">
@@ -204,7 +206,7 @@ export default function AdminReportesTab() {
             </div>
             <div className="audit-metric-tile">
               <small>Depósito Garantía x Reserva</small>
-              <strong>S/ 50.00</strong>
+              <strong>{formatSoles(settings.depositAmount)}</strong>
               <span style={{ fontSize: 11, color: '#7b6d60' }}>Deducible en cuenta</span>
             </div>
           </div>

@@ -1,5 +1,6 @@
 'use client';
-import React from 'react';
+import React, { useState } from 'react';
+import { useSelector } from 'react-redux';
 import {
   IconDashboard,
   IconUtensils,
@@ -15,23 +16,44 @@ import {
   IconDiamondEmblem
 } from '../../admin_icons.jsx';
 import { useAuth, useUI } from '../../context/AppContext.jsx';
+import { selectBlockedTables } from '../../store/reservationsSlice.js';
+import { selectMenuStats } from '../../store/menuSlice.js';
+import {
+  selectOrderStats,
+  selectRestaurantSettings
+} from '../../store/operationsSlice.js';
 import AdminResumenTab from './AdminResumenTab.jsx';
 import AdminCartaTab from './AdminCartaTab.jsx';
 import AdminReservasTab from './AdminReservasTab.jsx';
 import AdminReportesTab from './AdminReportesTab.jsx';
+import AdminPedidosTab from './AdminPedidosTab.jsx';
+import AdminClientesTab from './AdminClientesTab.jsx';
+import AdminConfigTab from './AdminConfigTab.jsx';
+
+const CRUMB_MAP = {
+  resumen: 'Resumen',
+  carta: 'Gestión de carta',
+  reservas: 'Reservas y Mesas',
+  reportes: 'Reportes y Métricas',
+  pedidos: 'Pedidos y Comandas',
+  clientes: 'Clientes y CRM',
+  configuracion: 'Configuración'
+};
 
 export default function AdminLayout() {
   const { logout } = useAuth();
   const { adminTab, setAdminTab, setView } = useUI();
+  const orderStats = useSelector(selectOrderStats);
+  const settings = useSelector(selectRestaurantSettings);
+  const blockedTables = useSelector(selectBlockedTables);
+  const menuStats = useSelector(selectMenuStats);
+  const [bellOpen, setBellOpen] = useState(false);
 
-  const crumbLabel =
-    adminTab === 'resumen'
-      ? 'Resumen'
-      : adminTab === 'carta'
-      ? 'Gestión de carta'
-      : adminTab === 'reservas'
-      ? 'Reservas y Mesas'
-      : 'Reportes y Métricas';
+  const crumbLabel = CRUMB_MAP[adminTab] || 'Resumen';
+  const alertCount =
+    (orderStats.kitchenCount > 0 ? 1 : 0) +
+    (menuStats.outOfStockCount > 0 ? 1 : 0) +
+    (blockedTables.length > 0 ? 1 : 0);
 
   return (
     <div className="admin-shell-layout">
@@ -42,7 +64,7 @@ export default function AdminLayout() {
             <span className="logo-sparkle">
               <IconDiamondEmblem size={18} />
             </span>
-            <span>Saqsaykuy</span>
+            <span>{settings.name || 'Saqsaykuy'}</span>
           </div>
           <span className="sidebar-section-title">ADMINISTRACIÓN</span>
         </div>
@@ -84,17 +106,32 @@ export default function AdminLayout() {
             <span>Reportes</span>
           </button>
 
-          <button type="button" className="menu-btn disabled-btn" title="Módulo próximo">
+          <button
+            type="button"
+            className={`menu-btn ${adminTab === 'pedidos' ? 'active' : ''}`}
+            onClick={() => setAdminTab('pedidos')}
+          >
             <span className="menu-icon"><IconReceipt size={17} /></span>
             <span>Pedidos</span>
+            {orderStats.kitchenCount > 0 && (
+              <span className="sidebar-count-pill">{orderStats.kitchenCount}</span>
+            )}
           </button>
 
-          <button type="button" className="menu-btn disabled-btn" title="Módulo próximo">
+          <button
+            type="button"
+            className={`menu-btn ${adminTab === 'clientes' ? 'active' : ''}`}
+            onClick={() => setAdminTab('clientes')}
+          >
             <span className="menu-icon"><IconUsers size={17} /></span>
             <span>Clientes</span>
           </button>
 
-          <button type="button" className="menu-btn disabled-btn" title="Módulo próximo">
+          <button
+            type="button"
+            className={`menu-btn ${adminTab === 'configuracion' ? 'active' : ''}`}
+            onClick={() => setAdminTab('configuracion')}
+          >
             <span className="menu-icon"><IconSettings size={17} /></span>
             <span>Configuración</span>
           </button>
@@ -108,7 +145,7 @@ export default function AdminLayout() {
           <button
             type="button"
             className="btn-sidebar-link"
-            onClick={() => alert('Centro de ayuda Saqsaykuy: Soporte interno')}
+            onClick={() => alert('Centro de ayuda Saqsaykuy: Soporte interno · Tel. ' + settings.phone)}
           >
             <IconHelpCircle size={15} />
             <span>Centro de ayuda</span>
@@ -133,7 +170,7 @@ export default function AdminLayout() {
       <div className="admin-main-canvas">
         <header className="admin-canvas-topbar">
           <div className="breadcrumb-path">
-            <span>Saqsaykuy</span>
+            <span>{settings.name || 'Saqsaykuy'}</span>
             <span className="sep">/</span>
             <span>Administración</span>
             <span className="sep">/</span>
@@ -141,12 +178,59 @@ export default function AdminLayout() {
           </div>
 
           <div className="topbar-right-status">
-            <span className="open-badge">
-              <i className="status-dot green" /> Restaurante abierto
+            <span
+              className={`open-badge ${settings.isOpen ? '' : 'is-closed'}`}
+              title="Cambiar estado desde Configuración"
+              onClick={() => setAdminTab('configuracion')}
+              style={{ cursor: 'pointer' }}
+            >
+              <i className={`status-dot ${settings.isOpen ? 'green' : 'red'}`} />
+              {settings.isOpen ? 'Restaurante abierto' : 'Restaurante cerrado'}
             </span>
-            <button type="button" className="btn-bell-notice" title="Notificaciones">
-              <IconBell size={16} />
-            </button>
+
+            <div className="bell-dropdown-wrap">
+              <button
+                type="button"
+                className="btn-bell-notice"
+                title="Notificaciones operativas"
+                onClick={() => setBellOpen((prev) => !prev)}
+              >
+                <IconBell size={16} />
+                {alertCount > 0 && <span className="bell-badge-dot">{alertCount}</span>}
+              </button>
+
+              {bellOpen && (
+                <div className="bell-popover-card">
+                  <strong>Centro de alertas en vivo</strong>
+                  <ul>
+                    <li
+                      onClick={() => {
+                        setAdminTab('pedidos');
+                        setBellOpen(false);
+                      }}
+                    >
+                      🍽️ {orderStats.kitchenCount} pedido(s) en cola de cocina
+                    </li>
+                    <li
+                      onClick={() => {
+                        setAdminTab('carta');
+                        setBellOpen(false);
+                      }}
+                    >
+                      ⚠ {menuStats.outOfStockCount} producto(s) agotado(s) en carta
+                    </li>
+                    <li
+                      onClick={() => {
+                        setAdminTab('reservas');
+                        setBellOpen(false);
+                      }}
+                    >
+                      🔒 {blockedTables.length} mesa(s) bloqueada(s) actualmente
+                    </li>
+                  </ul>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 
@@ -155,6 +239,9 @@ export default function AdminLayout() {
           {adminTab === 'carta' && <AdminCartaTab />}
           {adminTab === 'reservas' && <AdminReservasTab />}
           {adminTab === 'reportes' && <AdminReportesTab />}
+          {adminTab === 'pedidos' && <AdminPedidosTab />}
+          {adminTab === 'clientes' && <AdminClientesTab />}
+          {adminTab === 'configuracion' && <AdminConfigTab />}
         </div>
       </div>
     </div>

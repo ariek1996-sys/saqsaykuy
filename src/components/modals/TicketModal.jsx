@@ -1,13 +1,17 @@
 'use client';
 import React, { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { TABLES, endTime, formatReservationCode } from '../../reservations.mjs';
-import { prettyDate } from '../../data/constants.js';
+import { prettyDate, formatSoles } from '../../data/constants.js';
+import { selectRestaurantSettings } from '../../store/operationsSlice.js';
 import ModalShell from '../ui/ModalShell.jsx';
 
 export default function TicketModal({ reservation, onClose }) {
   const [copied, setCopied] = useState(false);
+  const settings = useSelector(selectRestaurantSettings);
   const table = TABLES.find((t) => t.id === Number(reservation.table));
   const code = formatReservationCode(reservation.id);
+  const paidAmount = reservation.payment?.amount || formatSoles(settings.depositAmount);
 
   function handleCopyCode() {
     try {
@@ -80,7 +84,7 @@ export default function TicketModal({ reservation, onClose }) {
           {reservation.payment && (
             <div className="data-row payment-done">
               <span>Garantía de Reserva:</span>
-              <strong>PAGADO (S/. 50.00) ✓</strong>
+              <strong>PAGADO ({paidAmount}) ✓</strong>
             </div>
           )}
           {reservation.notes && (
@@ -93,8 +97,8 @@ export default function TicketModal({ reservation, onClose }) {
         <div className="dashed-separator" />
 
         <div className="ticket-footer-note">
-          <p>Av. El Polo 405, Santiago de Surco · Lima, Perú</p>
-          <small>Tolerancia de espera máxima de 15 minutos.</small>
+          <p>{settings.address}</p>
+          <small>Tolerancia de espera máxima de {settings.toleranceMinutes} minutos.</small>
         </div>
       </div>
     </ModalShell>
