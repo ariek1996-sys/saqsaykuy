@@ -8,9 +8,7 @@ import React, {
   useMemo,
   useSyncExternalStore
 } from 'react';
-import { useSelector, useDispatch } from 'react-redux';
-import { formatCurrency } from '../data/constants.js';
-import { selectExchangeRate } from '../store/externalApiSlice.js';
+import { useDispatch } from 'react-redux';
 import { setEditingProduct } from '../store/menuSlice.js';
 
 // Suscriptor SSR seguro para evitar discrepancias de hidratación con sessionStorage
@@ -27,25 +25,23 @@ function getAdminClientSnapshot() {
 
 /**
  * Contexto 1: Autenticación y sesión administrativa
- * Separar contextos evita re-renders en componentes que solo consumen preferencias de UI o moneda.
  */
 const AuthContext = createContext(null);
 
 /**
- * Contexto 2: Preferencia global de moneda (PEN / USD) conectada al tipo de cambio en vivo (Axios + Redux)
+ * Contexto 2: Gestión de modales del flujo de reserva y pago
  */
-const CurrencyContext = createContext(null);
+const ModalContext = createContext(null);
 
 /**
- * Contexto 3: Navegación, modales y notificaciones globales (evita prop drilling)
+ * Contexto 3: Navegación global y notificaciones toast (evita prop drilling)
  */
 const UIContext = createContext(null);
 
 export function AppProvider({ children }) {
   const dispatch = useDispatch();
-  const exchange = useSelector(selectExchangeRate);
 
-  // Estado de sesión administrativa (SSR-safe)
+  // Sesión administrativa (SSR-safe)
   const isAdminStored = useSyncExternalStore(
     emptySubscribe,
     getAdminClientSnapshot,
@@ -62,13 +58,13 @@ export function AppProvider({ children }) {
   // Modales globales
   const [loginModalOpen, setLoginModalOpen] = useState(false);
   const [bookingOpen, setBookingOpen] = useState(false);
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [paymentDraft, setPaymentDraft] = useState(null);
   const [ticket, setTicket] = useState(null);
   const [editingRes, setEditingRes] = useState(null);
 
-  // Notificación global y moneda
+  // Notificación global
   const [notice, setNotice] = useState('');
-  const [currency, setCurrency] = useState('PEN'); // 'PEN' | 'USD'
 
   // Título dinámico de pestaña
   useEffect(() => {
@@ -85,6 +81,7 @@ export function AppProvider({ children }) {
     const handleKey = (e) => {
       if (e.key === 'Escape') {
         setBookingOpen(false);
+        setCancelModalOpen(false);
         setPaymentDraft(null);
         setTicket(null);
         setEditingRes(null);
@@ -162,16 +159,14 @@ export function AppProvider({ children }) {
     setPaymentDraft(null);
   }, []);
 
-  const toggleCurrency = useCallback(() => {
-    setCurrency((prev) => (prev === 'PEN' ? 'USD' : 'PEN'));
+  const openCancelModal = useCallback(() => {
+    setCancelModalOpen(true);
   }, []);
 
-  const formatPrice = useCallback(
-    (amountPen) => formatCurrency(amountPen, currency, exchange.usdRate),
-    [currency, exchange.usdRate]
-  );
+  const closeCancelModal = useCallback(() => {
+    setCancelModalOpen(false);
+  }, []);
 
-  // Valores memoizados para evitar re-renders innecesarios en consumidores
   const authValue = useMemo(
     () => ({
       isAdmin,
@@ -183,17 +178,40 @@ export function AppProvider({ children }) {
     [isAdmin, loginModalOpen, login, logout]
   );
 
-  const currencyValue = useMemo(
+  const modalValue = useMemo(
     () => ({
-      currency,
-      setCurrency,
-      toggleCurrency,
-      usdRate: exchange.usdRate,
-      penPerUsd: exchange.penPerUsd,
-      exchangeSource: exchange.source,
-      formatPrice
+      bookingOpen,
+      cancelModalOpen,
+      editingRes,
+      paymentDraft,
+      ticket,
+      setTicket,
+      openNewBooking,
+      openEditBooking,
+      openBookingForTable,
+      closeBooking,
+      openCancelModal,
+      closeCancelModal,
+      proceedToPayment,
+      backToBooking,
+      closePayment
     }),
-    [currency, toggleCurrency, exchange.usdRate, exchange.penPerUsd, exchange.source, formatPrice]
+    [
+      bookingOpen,
+      cancelModalOpen,
+      editingRes,
+      paymentDraft,
+      ticket,
+      openNewBooking,
+      openEditBooking,
+      openBookingForTable,
+      closeBooking,
+      openCancelModal,
+      closeCancelModal,
+      proceedToPayment,
+      backToBooking,
+      closePayment
+    ]
   );
 
   const uiValue = useMemo(
@@ -204,48 +222,18 @@ export function AppProvider({ children }) {
       setPublicPage,
       adminTab,
       setAdminTab,
-      bookingOpen,
-      editingRes,
-      paymentDraft,
-      ticket,
-      setTicket,
-      openNewBooking,
-      openEditBooking,
-      openBookingForTable,
-      closeBooking,
-      proceedToPayment,
-      backToBooking,
-      closePayment,
       notice,
       showNotice,
       clearNotice
     }),
-    [
-      view,
-      publicPage,
-      adminTab,
-      bookingOpen,
-      editingRes,
-      paymentDraft,
-      ticket,
-      openNewBooking,
-      openEditBooking,
-      openBookingForTable,
-      closeBooking,
-      proceedToPayment,
-      backToBooking,
-      closePayment,
-      notice,
-      showNotice,
-      clearNotice
-    ]
+    [view, publicPage, adminTab, notice, showNotice, clearNotice]
   );
 
   return (
     <AuthContext.Provider value={authValue}>
-      <CurrencyContext.Provider value={currencyValue}>
+      <ModalContext.Provider value={modalValue}>
         <UIContext.Provider value={uiValue}>{children}</UIContext.Provider>
-      </CurrencyContext.Provider>
+      </ModalContext.Provider>
     </AuthContext.Provider>
   );
 }
@@ -256,9 +244,9 @@ export function useAuth() {
   return ctx;
 }
 
-export function useCurrency() {
-  const ctx = useContext(CurrencyContext);
-  if (!ctx) throw new Error('useCurrency debe utilizarse dentro de <AppProvider>');
+export function useModals() {
+  const ctx = useContext(ModalContext);
+  if (!ctx) throw new Error('useModals debe utilizarse dentro de <AppProvider>');
   return ctx;
 }
 

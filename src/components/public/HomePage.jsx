@@ -5,16 +5,14 @@ import { HERO_FOOD_IMAGE } from '../../hero_image.js';
 import { STORY_IMAGE } from '../../story_image.js';
 import { AMBIENTES_DATA } from '../../data/constants.js';
 import { selectAllProducts, setCartaActiveFilter } from '../../store/menuSlice.js';
-import { selectWeather, selectChefInspiration } from '../../store/externalApiSlice.js';
-import { useUI } from '../../context/AppContext.jsx';
+import { useUI, useModals } from '../../context/AppContext.jsx';
 import DishCard from '../ui/DishCard.jsx';
 
 export default function HomePage() {
   const dispatch = useDispatch();
   const products = useSelector(selectAllProducts);
-  const weather = useSelector(selectWeather);
-  const chefInspiration = useSelector(selectChefInspiration);
-  const { setPublicPage, openNewBooking } = useUI();
+  const { setPublicPage } = useUI();
+  const { openNewBooking, openCancelModal } = useModals();
 
   const goToMenu = (filter = 'todos') => {
     dispatch(setCartaActiveFilter(filter));
@@ -51,6 +49,15 @@ export default function HomePage() {
                 onClick={openNewBooking}
               >
                 Reservar una mesa
+              </button>
+            </div>
+            <div className="hero-cancel-row">
+              <button
+                type="button"
+                className="btn-hero-cancel-link"
+                onClick={openCancelModal}
+              >
+                ¿Ya tienes una reserva? Cancelar con tu número de reserva →
               </button>
             </div>
             <div className="hero-subline-roots">
@@ -151,27 +158,6 @@ export default function HomePage() {
               />
             ))}
           </div>
-
-          {/* INSPIRACIÓN DEL CHEF (CONSUMO DE API EXTERNA THEMEALDB VIA AXIOS) */}
-          <div className="chef-api-banner">
-            <img
-              src={chefInspiration.thumbnail}
-              alt={chefInspiration.title}
-              className="chef-api-thumb"
-              loading="lazy"
-              decoding="async"
-            />
-            <div className="chef-api-text">
-              <span className="ext-api-badge">SUGERENCIA EXTERNA DEL CHEF · {chefInspiration.source}</span>
-              <h3>{chefInspiration.title}</h3>
-              <p>
-                {chefInspiration.category} ({chefInspiration.area}) — {chefInspiration.pairing}
-              </p>
-            </div>
-            <button type="button" className="btn-story-wine-link" onClick={openNewBooking}>
-              Reservar mesa &nbsp;→
-            </button>
-          </div>
         </div>
       </section>
 
@@ -244,18 +230,13 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* AMBIENTES (CON CLIMA EN VIVO DE BARRANCO VIA OPEN-METEO AXIOS) */}
+      {/* AMBIENTES */}
       <section id="ambientes" className="section-ambientes">
         <div className="container">
           <div className="ambientes-header">
             <span className="section-pill">NUESTROS ESPACIOS</span>
             <h2>Ven por el sabor. Quédate por la mesa.</h2>
-            <p>
-              Tres atmósferas distintas diseñadas para vivir momentos memorables.{' '}
-              <strong className="weather-inline-tip">
-                {weather.icon} Hoy en {weather.location}: {weather.temperature}°C ({weather.label}) — {weather.recommendation}
-              </strong>
-            </p>
+            <p>Tres atmósferas distintas diseñadas para vivir momentos memorables.</p>
           </div>
 
           <div className="ambientes-cards-row">

@@ -5,7 +5,16 @@
 
 const DEFAULT_TIMEOUT_MS = 8000;
 
-export async function reservationsFetch(method = 'GET', body, { fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS } = {}) {
+export function getReservationsEndpoint() {
+  try {
+    if (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_BASE) {
+      return import.meta.env.VITE_API_BASE;
+    }
+  } catch {}
+  return '/api/reservations';
+}
+
+export async function reservationsFetch(method = 'GET', body, { fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS, endpoint = getReservationsEndpoint() } = {}) {
   if (typeof fetchImpl !== 'function') {
     throw new Error('Fetch API no disponible en este entorno.');
   }
@@ -15,7 +24,7 @@ export async function reservationsFetch(method = 'GET', body, { fetchImpl = glob
 
   let res;
   try {
-    res = await fetchImpl('/api/reservations', {
+    res = await fetchImpl(endpoint, {
       method,
       cache: 'no-store',
       headers: { 'Content-Type': 'application/json' },

@@ -1,19 +1,16 @@
 'use client';
 import React from 'react';
-import { useAuth, useUI } from '../../context/AppContext.jsx';
-import LiveApiBar from '../ui/LiveApiBar.jsx';
+import { useAuth, useUI, useModals } from '../../context/AppContext.jsx';
 
 export default function PublicNavbar() {
   const { isAdmin, setLoginModalOpen, logout } = useAuth();
-  const { setView, publicPage, setPublicPage, setAdminTab, openNewBooking } = useUI();
+  const { setView, publicPage, setPublicPage, setAdminTab } = useUI();
+  const { openNewBooking, openCancelModal } = useModals();
 
   return (
     <>
       <div className="top-announcement-bar">
-        <div className="announcement-inner">
-          <span>DE NUESTRA TIERRA A TU MESA · BARRANCO, LIMA</span>
-          <LiveApiBar compact />
-        </div>
+        DE NUESTRA TIERRA A TU MESA · BARRANCO, LIMA
       </div>
 
       <header className="saqsaykuy-nav">
@@ -76,6 +73,13 @@ export default function PublicNavbar() {
               }}
             >
               Visítanos
+            </button>
+            <button
+              type="button"
+              className="nav-link-btn nav-link-cancel"
+              onClick={openCancelModal}
+            >
+              Cancelar reserva
             </button>
           </nav>
 

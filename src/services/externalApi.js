@@ -1,159 +1,159 @@
 import axios from 'axios';
-import { describeWeatherCode } from '../data/constants.js';
 
 /**
- * Servicio de Consumo de APIs Externas con Axios
- * Configura una instancia dedicada con timeout e interceptores de petición/respuesta,
- * integrando tres APIs públicas HTTPS con respaldo (fallback) ante desconexión.
+ * Servicio de Consumo de API Externa con Axios: Feriados Oficiales del Perú (Nager.Date)
+ * Aplica opciones avanzadas de Axios:
+ * - Instancia dedicada (baseURL + timeout)
+ * - Cancelación de peticiones vía AbortController (`signal`)
+ * - Reintentos automáticos (*Retry* con backoff) en el interceptor de respuesta
+ * - Respaldo local (fallback) del calendario oficial peruano si no hay conexión
  */
 
-export const externalHttpClient = axios.create({
-  timeout: 6000,
-  headers: {
-    Accept: 'application/json'
-  }
-});
+const NAGER_BASE_URL = 'https://date.nager.at/api/v3';
 
-// Interceptor de petición: registra marca de tiempo para auditoría de rendimiento
-externalHttpClient.interceptors.request.use((config) => {
-  config.metadata = { startTime: Date.now() };
-  return config;
-});
+export function createHolidaysClient({ maxRetries = 2, retryDelayMs = 350, adapter } = {}) {
+  const instance = axios.create({
+    baseURL: NAGER_BASE_URL,
+    timeout: 6000,
+    headers: { Accept: 'application/json' },
+    ...(adapter ? { adapter } : {})
+  });
 
-// Interceptor de respuesta: mide latencia y estandariza errores
-externalHttpClient.interceptors.response.use(
-  (response) => {
-    if (response.config?.metadata?.startTime) {
-      response.durationMs = Date.now() - response.config.metadata.startTime;
+  // Interceptor de petición: marca de tiempo para auditoría de latencia
+  instance.interceptors.request.use((config) => {
+    config.metadata = { startTime: Date.now() };
+    return config;
+  });
+
+  // Interceptor de respuesta: mide latencia y reintenta fallos transitorios (red / 5xx)
+  instance.interceptors.response.use(
+    (response) => {
+      if (response.config?.metadata?.startTime) {
+        response.durationMs = Date.now() - response.config.metadata.startTime;
+      }
+      return response;
+    },
+    async (error) => {
+      // Nunca reintentar si la petición fue cancelada con AbortController
+      if (axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
+        const canceled = new Error('Solicitud cancelada por nueva consulta.');
+        canceled.code = 'ERR_CANCELED';
+        canceled.isCanceled = true;
+        return Promise.reject(canceled);
+      }
+
+      const config = error?.config;
+      const status = error?.response?.status || 0;
+      const isRetryable = !error?.response || status >= 500 || status === 429;
+
+      if (config && isRetryable) {
+        config.__retryCount = (config.__retryCount || 0) + 1;
+        if (config.__retryCount <= maxRetries) {
+          if (retryDelayMs > 0) {
+            await new Promise((resolve) => setTimeout(resolve, retryDelayMs * config.__retryCount));
+          }
+          return instance(config);
+        }
+      }
+
+      const normalized = new Error(
+        error?.response?.data?.message || error?.message || 'Error al consultar API de feriados'
+      );
+      normalized.status = status;
+      normalized.retries = config?.__retryCount || 0;
+      return Promise.reject(normalized);
     }
-    return response;
-  },
-  (error) => {
-    const normalized = new Error(
-      error.response?.data?.message || error.message || 'Error al consultar API externa'
-    );
-    normalized.status = error.response?.status || 0;
-    normalized.isNetworkError = !error.response;
-    return Promise.reject(normalized);
-  }
-);
+  );
 
-// Coordenadas de Barranco, Lima (Restaurante Saqsaykuy)
-const OPEN_METEO_URL =
-  'https://api.open-meteo.com/v1/forecast?latitude=-12.146&longitude=-77.021&current=temperature_2m,relative_humidity_2m,weather_code,wind_speed_10m&timezone=America/Lima';
+  return instance;
+}
 
-const EXCHANGE_RATE_URL = 'https://open.er-api.com/v6/latest/PEN';
-
-const MEALDB_URL = 'https://www.themealdb.com/api/json/v1/1/search.php?s=Ceviche';
-
-export const FALLBACK_WEATHER = {
-  location: 'Barranco, Lima',
-  temperature: 21,
-  humidity: 76,
-  windSpeed: 11,
-  weatherCode: 1,
-  label: 'Mayormente despejado',
-  icon: '🌤️',
-  terraceIdeal: true,
-  recommendation: 'Clima ideal para disfrutar nuestra Terraza al Aire Libre.',
-  source: 'fallback',
-  updatedAt: null
-};
-
-export const FALLBACK_EXCHANGE_RATE = {
-  base: 'PEN',
-  usdRate: 0.27,
-  penPerUsd: 3.70,
-  source: 'fallback',
-  updatedAt: null
-};
-
-export const FALLBACK_CHEF_INSPIRATION = {
-  id: 'saqsaykuy-local-1',
-  title: 'Ceviche Clásico de Pesca del Día',
-  category: 'Cocina Marina Peruana',
-  area: 'Perú',
-  thumbnail: 'https://images.unsplash.com/photo-1535400255456-984241443b29?auto=format&fit=crop&w=600&q=80',
-  pairing: 'Maridaje sugerido: Pisco Sour Quebranta o Chicha Morada artesanal.',
-  source: 'fallback'
-};
+export const holidaysHttpClient = createHolidaysClient();
 
 /**
- * 1. API Externa Open-Meteo (Clima en vivo en Barranco, Lima) via Axios
+ * Calendario oficial de respaldo de feriados fijos del Perú (cuando no hay conexión externa)
  */
-export async function getBarrancoWeather(client = externalHttpClient) {
-  try {
-    const response = await client.get(OPEN_METEO_URL);
-    const current = response.data?.current;
-    if (!current || typeof current.temperature_2m !== 'number') {
-      return { ...FALLBACK_WEATHER };
-    }
-    const info = describeWeatherCode(current.weather_code);
-    return {
-      location: 'Barranco, Lima',
-      temperature: Math.round(current.temperature_2m),
-      humidity: current.relative_humidity_2m ?? 75,
-      windSpeed: Math.round(current.wind_speed_10m ?? 10),
-      weatherCode: current.weather_code ?? 1,
-      label: info.label,
-      icon: info.icon,
-      terraceIdeal: info.terraceIdeal,
-      recommendation: info.terraceIdeal
-        ? 'Clima ideal para reservar en nuestra Terraza al Aire Libre.'
-        : 'Sugerimos reservar en nuestro cálido Salón Principal.',
-      source: 'Open-Meteo API (Axios)',
-      latencyMs: response.durationMs ?? null,
-      updatedAt: current.time || new Date().toISOString()
-    };
-  } catch {
-    return { ...FALLBACK_WEATHER };
-  }
+export function buildFallbackPeruHolidays(year) {
+  const y = Number(year) || new Date().getFullYear();
+  return [
+    { date: `${y}-01-01`, localName: 'Año Nuevo', name: "New Year's Day" },
+    { date: `${y}-05-01`, localName: 'Día del Trabajo', name: 'Labour Day' },
+    { date: `${y}-06-07`, localName: 'Batalla de Arica y Día de la Bandera', name: 'Flag Day' },
+    { date: `${y}-06-29`, localName: 'Día de San Pedro y San Pablo', name: 'Saint Peter and Saint Paul' },
+    { date: `${y}-07-23`, localName: 'Día de la Fuerza Aérea del Perú', name: 'Air Force Day' },
+    { date: `${y}-07-28`, localName: 'Fiestas Patrias · Día de la Independencia', name: 'Independence Day' },
+    { date: `${y}-07-29`, localName: 'Fiestas Patrias · Gran Parada Militar', name: 'Independence Day Holiday' },
+    { date: `${y}-08-06`, localName: 'Batalla de Junín', name: 'Battle of Junín' },
+    { date: `${y}-08-30`, localName: 'Santa Rosa de Lima', name: 'Santa Rosa de Lima' },
+    { date: `${y}-10-08`, localName: 'Combate de Angamos', name: 'Battle of Angamos' },
+    { date: `${y}-11-01`, localName: 'Día de Todos los Santos', name: "All Saints' Day" },
+    { date: `${y}-12-08`, localName: 'Inmaculada Concepción', name: 'Immaculate Conception' },
+    { date: `${y}-12-09`, localName: 'Batalla de Ayacucho', name: 'Battle of Ayacucho' },
+    { date: `${y}-12-25`, localName: 'Navidad', name: 'Christmas Day' }
+  ];
 }
 
 /**
- * 2. API Externa Open ExchangeRate (Tipo de cambio PEN -> USD) via Axios
+ * Consulta los feriados públicos del Perú para un año dado usando Axios + AbortController (`signal`).
+ * - Si la petición es cancelada (AbortController), propaga el error de cancelación para que
+ *   el componente o thunk descarte la respuesta obsoleta.
+ * - Si falla por red/servidor tras los reintentos, devuelve el calendario oficial de respaldo.
  */
-export async function getPenExchangeRate(client = externalHttpClient) {
-  try {
-    const response = await client.get(EXCHANGE_RATE_URL);
-    const usd = response.data?.rates?.USD;
-    if (typeof usd !== 'number' || usd <= 0) {
-      return { ...FALLBACK_EXCHANGE_RATE };
-    }
-    return {
-      base: 'PEN',
-      usdRate: Number(usd.toFixed(4)),
-      penPerUsd: Number((1 / usd).toFixed(2)),
-      source: 'ExchangeRate API (Axios)',
-      latencyMs: response.durationMs ?? null,
-      updatedAt: response.data?.time_last_update_utc || new Date().toISOString()
-    };
-  } catch {
-    return { ...FALLBACK_EXCHANGE_RATE };
-  }
-}
+export async function getPeruHolidays(year = new Date().getFullYear(), { client = holidaysHttpClient, signal } = {}) {
+  const targetYear = Number(year) || new Date().getFullYear();
 
-/**
- * 3. API Externa TheMealDB (Inspiración Gastronómica del Chef) via Axios
- */
-export async function getChefInspiration(client = externalHttpClient) {
   try {
-    const response = await client.get(MEALDB_URL);
-    const meal = response.data?.meals?.[0];
-    if (!meal) {
-      return { ...FALLBACK_CHEF_INSPIRATION };
+    const response = await client.get(`/PublicHolidays/${targetYear}/PE`, {
+      ...(signal ? { signal } : {})
+    });
+
+    const list = Array.isArray(response.data) ? response.data : [];
+    if (!list.length) {
+      return {
+        year: targetYear,
+        holidays: buildFallbackPeruHolidays(targetYear),
+        source: 'Calendario local (respaldo)',
+        retries: 0,
+        latencyMs: response.durationMs ?? null
+      };
     }
+
+    const holidays = list
+      .filter((h) => h?.date && (h?.localName || h?.name))
+      .map((h) => ({
+        date: String(h.date),
+        localName: String(h.localName || h.name),
+        name: String(h.name || h.localName)
+      }))
+      .sort((a, b) => a.date.localeCompare(b.date));
+
     return {
-      id: meal.idMeal,
-      title: meal.strMeal,
-      category: meal.strCategory || 'Especialidad',
-      area: meal.strArea || 'Internacional',
-      thumbnail: meal.strMealThumb || FALLBACK_CHEF_INSPIRATION.thumbnail,
-      pairing: 'Maridaje recomendado por barra: Pisco Sour Quebranta (4 oz).',
-      source: 'TheMealDB API (Axios)',
+      year: targetYear,
+      holidays,
+      source: 'Nager.Date API (Axios)',
+      retries: response.config?.__retryCount || 0,
       latencyMs: response.durationMs ?? null
     };
-  } catch {
-    return { ...FALLBACK_CHEF_INSPIRATION };
+  } catch (err) {
+    if (err?.isCanceled || err?.code === 'ERR_CANCELED' || axios.isCancel(err)) {
+      throw err;
+    }
+    return {
+      year: targetYear,
+      holidays: buildFallbackPeruHolidays(targetYear),
+      source: 'Calendario local (respaldo)',
+      retries: err?.retries || 0,
+      latencyMs: null
+    };
   }
+}
+
+export function findHolidayByDate(holidays, dateStr) {
+  if (!Array.isArray(holidays) || !dateStr) return null;
+  return holidays.find((h) => h.date === dateStr) || null;
+}
+
+export function getUpcomingHolidays(holidays, fromDateStr, limit = 3) {
+  if (!Array.isArray(holidays) || !fromDateStr) return [];
+  return holidays.filter((h) => h.date >= fromDateStr).slice(0, limit);
 }

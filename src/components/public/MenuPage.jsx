@@ -2,7 +2,7 @@
 import React from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { selectAllProducts, setCartaActiveFilter } from '../../store/menuSlice.js';
-import { useUI, useCurrency } from '../../context/AppContext.jsx';
+import { useModals } from '../../context/AppContext.jsx';
 import DishCard from '../ui/DishCard.jsx';
 
 const MENU_SECTIONS = [
@@ -15,8 +15,7 @@ export default function MenuPage() {
   const dispatch = useDispatch();
   const products = useSelector(selectAllProducts);
   const cartaActiveFilter = useSelector((state) => state.menu.cartaActiveFilter);
-  const { openNewBooking } = useUI();
-  const { currency, toggleCurrency, penPerUsd } = useCurrency();
+  const { openNewBooking } = useModals();
 
   return (
     <div className="figma-screen-carta">
@@ -50,15 +49,6 @@ export default function MenuPage() {
                 {tab.label}
               </button>
             ))}
-
-            <button
-              type="button"
-              className="filtro-pill currency-pill-menu"
-              onClick={toggleCurrency}
-              title={`Convertir precios en vivo (1 USD = S/ ${penPerUsd})`}
-            >
-              💱 Ver en {currency === 'PEN' ? 'USD ($)' : 'Soles (S/)'}
-            </button>
           </div>
         </div>
       </section>

@@ -126,3 +126,53 @@ export function getTableStatus(rows, tableId, date, timeStr) {
 
   return { status: 'available', reservation: null };
 }
+
+export function formatReservationCode(id) {
+  return String(id || '').trim().slice(0, 8).toUpperCase();
+}
+
+export function normalizeReservationCode(rawCode) {
+  return String(rawCode || '')
+    .trim()
+    .replace(/^#+/, '')
+    .replace(/\s+/g, '')
+    .toUpperCase();
+}
+
+export function findReservationByCode(rows, rawCode) {
+  const code = normalizeReservationCode(rawCode);
+  if (code.length < 6) {
+    return {
+      reservation: null,
+      error: 'Ingresa un número de reserva válido (mínimo 6 caracteres, ej. #A1B2C3D4).'
+    };
+  }
+
+  const list = Array.isArray(rows) ? rows : [];
+  const exact = list.find(
+    (r) =>
+      String(r.id || '').toUpperCase() === code ||
+      formatReservationCode(r.id) === code
+  );
+  if (exact) {
+    return { reservation: exact, error: '' };
+  }
+
+  const prefixMatches = list.filter((r) =>
+    String(r.id || '').toUpperCase().startsWith(code)
+  );
+  if (prefixMatches.length === 1) {
+    return { reservation: prefixMatches[0], error: '' };
+  }
+  if (prefixMatches.length > 1) {
+    return {
+      reservation: null,
+      error: 'Hay más de una reserva que coincide. Ingresa el código completo de 8 caracteres de tu ticket.'
+    };
+  }
+
+  return {
+    reservation: null,
+    error: 'No encontramos ninguna reserva con ese número. Verifica el código que figura en tu ticket de confirmación.'
+  };
+}

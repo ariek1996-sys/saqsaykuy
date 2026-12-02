@@ -1,10 +1,11 @@
 'use client';
 import React from 'react';
-import { useAuth, useUI } from '../../context/AppContext.jsx';
+import { useAuth, useUI, useModals } from '../../context/AppContext.jsx';
 
 export default function PublicFooter() {
   const { isAdmin, setLoginModalOpen } = useAuth();
   const { setView, setAdminTab } = useUI();
+  const { openCancelModal } = useModals();
 
   return (
     <footer id="visitanos" className="saqsaykuy-footer">
@@ -33,7 +34,14 @@ export default function PublicFooter() {
         </div>
 
         <div className="footer-col admin-col">
-          <h4>Gestión Interna</h4>
+          <h4>Gestión de Reservas</h4>
+          <button
+            type="button"
+            className="btn-footer-mode btn-footer-cancel-res"
+            onClick={openCancelModal}
+          >
+            Cancelar con N° de Reserva
+          </button>
           {isAdmin ? (
             <button
               type="button"

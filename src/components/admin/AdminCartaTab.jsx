@@ -21,7 +21,7 @@ import {
   saveProduct,
   toggleProductStatus
 } from '../../store/menuSlice.js';
-import { useUI, useCurrency } from '../../context/AppContext.jsx';
+import { useUI } from '../../context/AppContext.jsx';
 import { useDebounce } from '../../hooks/useDebounce.js';
 import StatusBadge from '../ui/StatusBadge.jsx';
 
@@ -32,7 +32,6 @@ export default function AdminCartaTab() {
   const stats = useSelector(selectMenuStats);
   const filteredProducts = useSelector(selectFilteredAdminProducts);
   const { setView, showNotice } = useUI();
-  const { formatPrice } = useCurrency();
 
   // Búsqueda optimizada con debounce para no disparar filtros Redux en cada tecla
   const [localSearch, setLocalSearch] = useState(adminSearch);
@@ -86,7 +85,6 @@ export default function AdminCartaTab() {
         </div>
       </div>
 
-      {/* 4 CONTADORES SUPERIORES */}
       <div className="carta-stat-chips-grid">
         <div className="stat-chip">
           <strong>{stats.total}</strong> <span>Productos en carta</span>
@@ -181,7 +179,7 @@ export default function AdminCartaTab() {
                   </div>
                 </div>
                 <span className="p-cell-category">{p.category}</span>
-                <span className="p-cell-price">{formatPrice(p.price)}</span>
+                <span className="p-cell-price">S/ {p.price}</span>
                 <span>
                   <StatusBadge
                     variant={p.status === 'disponible' ? 'disp' : 'agot'}
@@ -225,7 +223,6 @@ export default function AdminCartaTab() {
           </div>
         </div>
 
-        {/* PANEL LATERAL DE EDICIÓN */}
         {editingProduct && (
           <div className="edit-product-sidepanel">
             <div className="sidepanel-header">

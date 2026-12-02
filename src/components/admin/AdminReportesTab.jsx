@@ -8,13 +8,11 @@ import {
   setReportPeriod,
   setReportTurno
 } from '../../store/reservationsSlice.js';
-import { useCurrency } from '../../context/AppContext.jsx';
 
 export default function AdminReportesTab() {
   const dispatch = useDispatch();
   const { reportPeriod, reportTurno } = useSelector(selectReservationsState);
   const turnoMetrics = useSelector(selectReportTurnoMetrics);
-  const { formatPrice } = useCurrency();
 
   return (
     <div className="tab-reportes-content">
@@ -70,17 +68,21 @@ export default function AdminReportesTab() {
           <div className="sales-total-block" style={{ marginBottom: 14 }}>
             <strong>
               {reportPeriod === 'hoy'
-                ? `${formatPrice(3248)} hoy`
+                ? 'S/ 3,248 hoy'
                 : reportPeriod === 'semana'
-                ? `${formatPrice(18460)} acumulados`
-                : `${formatPrice(74920)} este mes`}
+                ? 'S/ 18,460 acumulados'
+                : 'S/ 74,920 este mes'}
             </strong>
             <span className="kpi-growth green">↑ +12.5% de incremento</span>
           </div>
 
           <div className="bar-chart-visual" style={{ marginBottom: 16 }}>
             {WEEKLY_SALES_DATA.map((b, idx) => (
-              <div key={idx} className="chart-bar-col" title={`${b.day}: ${formatPrice(b.amount)}`}>
+              <div
+                key={idx}
+                className="chart-bar-col"
+                title={`${b.day}: S/ ${b.amount.toLocaleString('es-PE')}`}
+              >
                 <div className="bar-track">
                   <div
                     className={`bar-fill ${b.gold ? 'bar-gold' : 'bar-wine'}`}
@@ -95,13 +97,13 @@ export default function AdminReportesTab() {
           <div className="audit-metrics-grid" style={{ marginTop: 'auto' }}>
             <div className="audit-metric-tile">
               <small>Día pico histórico</small>
-              <strong>{formatPrice(3820)}</strong>
+              <strong>S/ 3,820</strong>
               <span style={{ fontSize: 11, color: '#7b6d60' }}>Sábados turno noche</span>
             </div>
             <div className="audit-metric-tile">
               <small>Promedio diario</small>
-              <strong>{formatPrice(2637)}</strong>
-              <span style={{ fontSize: 11, color: '#16a34a' }}>+{formatPrice(310)} vs sem. ant.</span>
+              <strong>S/ 2,637</strong>
+              <span style={{ fontSize: 11, color: '#16a34a' }}>+S/ 310 vs sem. ant.</span>
             </div>
           </div>
         </div>
@@ -191,12 +193,12 @@ export default function AdminReportesTab() {
           <div className="audit-metrics-grid">
             <div className="audit-metric-tile">
               <small>Ticket Promedio x Comensal</small>
-              <strong>{formatPrice(58)}</strong>
+              <strong>S/ 58.00</strong>
               <span style={{ fontSize: 11, color: '#16a34a' }}>Consumo estimado</span>
             </div>
             <div className="audit-metric-tile">
               <small>Depósito Garantía x Reserva</small>
-              <strong>{formatPrice(50)}</strong>
+              <strong>S/ 50.00</strong>
               <span style={{ fontSize: 11, color: '#7b6d60' }}>Deducible en cuenta</span>
             </div>
           </div>

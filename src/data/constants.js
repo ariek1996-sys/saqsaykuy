@@ -174,28 +174,7 @@ export function prettyDate(d) {
   });
 }
 
-export function formatCurrency(amountPen, currency = 'PEN', usdRate = 0.27) {
-  const num = Number(amountPen) || 0;
-  if (currency === 'USD') {
-    const converted = num * (Number(usdRate) || 0.27);
-    return `US$ ${converted.toFixed(2)}`;
-  }
+export function formatSoles(amount) {
+  const num = Number(amount) || 0;
   return `S/ ${Number.isInteger(num) ? `${num}.00` : num.toFixed(2)}`;
-}
-
-export function describeWeatherCode(code) {
-  const map = {
-    0: { label: 'Cielo despejado', icon: '☀️', terraceIdeal: true },
-    1: { label: 'Mayormente despejado', icon: '🌤️', terraceIdeal: true },
-    2: { label: 'Parcialmente nublado', icon: '⛅', terraceIdeal: true },
-    3: { label: 'Nublado', icon: '☁️', terraceIdeal: true },
-    45: { label: 'Neblina costera', icon: '🌫️', terraceIdeal: false },
-    48: { label: 'Neblina densa', icon: '🌫️', terraceIdeal: false },
-    51: { label: 'Llovizna ligera', icon: '🌦️', terraceIdeal: false },
-    53: { label: 'Llovizna moderada', icon: '🌧️', terraceIdeal: false },
-    61: { label: 'Lluvia ligera', icon: '🌧️', terraceIdeal: false },
-    63: { label: 'Lluvia moderada', icon: '🌧️', terraceIdeal: false },
-    80: { label: 'Chubascos breves', icon: '🌦️', terraceIdeal: false }
-  };
-  return map[code] || { label: 'Clima templado limeño', icon: '🌤️', terraceIdeal: true };
 }

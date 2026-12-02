@@ -1,15 +1,12 @@
 'use client';
 import React from 'react';
-import { useCurrency } from '../../context/AppContext.jsx';
+import { formatSoles } from '../../data/constants.js';
 
 /**
  * Componente Reutilizable Memoizado (React.memo):
  * Tarjeta gastronómica reutilizable tanto en la portada ("showcase") como en La Carta ("menu").
- * Consume CurrencyContext para mostrar el precio actualizado en PEN o USD sin prop drilling.
  */
 const DishCard = React.memo(function DishCard({ dish, variant = 'menu', onReserve }) {
-  const { formatPrice } = useCurrency();
-
   if (variant === 'showcase') {
     return (
       <div className="dish-showcase-card">
@@ -19,7 +16,7 @@ const DishCard = React.memo(function DishCard({ dish, variant = 'menu', onReserv
         <div className="dish-details">
           <div className="dish-header">
             <h3>{dish.name}</h3>
-            <span className="dish-price">{formatPrice(dish.price)}</span>
+            <span className="dish-price">S/ {dish.price}</span>
           </div>
           <p>{dish.desc}</p>
           <button
@@ -47,7 +44,7 @@ const DishCard = React.memo(function DishCard({ dish, variant = 'menu', onReserv
       <div className="carta-dish-info">
         <div className="dish-topline">
           <h3>{dish.name}</h3>
-          <span className="dish-soles">{formatPrice(dish.price)}</span>
+          <span className="dish-soles">{formatSoles(dish.price)}</span>
         </div>
         <p className="dish-desc-text">{dish.desc}</p>
         <button

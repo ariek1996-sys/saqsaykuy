@@ -13,22 +13,21 @@ import {
 import { WEEKLY_SALES_DATA } from '../../data/constants.js';
 import { selectActiveReservationsByDate } from '../../store/reservationsSlice.js';
 import { selectAllProducts, selectMenuStats } from '../../store/menuSlice.js';
-import { useUI, useCurrency } from '../../context/AppContext.jsx';
+import { useUI } from '../../context/AppContext.jsx';
 import KpiCard from '../ui/KpiCard.jsx';
-import LiveApiBar from '../ui/LiveApiBar.jsx';
+import HolidayNoticeCard from '../ui/HolidayNoticeCard.jsx';
 
 export default function AdminResumenTab() {
   const activeReservations = useSelector(selectActiveReservationsByDate);
   const products = useSelector(selectAllProducts);
   const { total, availableCount, outOfStockCount } = useSelector(selectMenuStats);
   const { setAdminTab } = useUI();
-  const { formatPrice } = useCurrency();
 
   const kpis = [
     {
       title: 'Ventas de hoy',
       icon: <IconTrendingUp size={16} />,
-      value: formatPrice(3248),
+      value: 'S/ 3,248',
       note: '↑ 12.5% vs. ayer',
       noteClassName: 'kpi-growth green'
     },
@@ -42,7 +41,7 @@ export default function AdminResumenTab() {
     {
       title: 'Ticket promedio',
       icon: <IconCreditCard size={16} />,
-      value: formatPrice(58),
+      value: 'S/ 58',
       note: '↑ 8.2% vs. ayer',
       noteClassName: 'kpi-growth green'
     },
@@ -77,15 +76,15 @@ export default function AdminResumenTab() {
         </div>
       </div>
 
-      {/* PANEL DE APIS EXTERNAS EN VIVO (AXIOS + REDUX + CONTEXT API) */}
-      <LiveApiBar />
-
       {/* 4 CARDS KPIS SUPERIORES */}
       <div className="kpi-cards-grid">
         {kpis.map((k, i) => (
           <KpiCard key={i} {...k} />
         ))}
       </div>
+
+      {/* PANEL DE PRÓXIMOS FERIADOS DEL PERÚ (NAGER.DATE API VIA AXIOS + ABORTCONTROLLER + RETRY) */}
+      <HolidayNoticeCard />
 
       {/* FILA MEDIA: GRÁFICO DE VENTAS + FAVORITOS DE HOY */}
       <div className="middle-dashboard-grid">
@@ -99,7 +98,7 @@ export default function AdminResumenTab() {
           </div>
 
           <div className="sales-total-block">
-            <strong>{formatPrice(18460)}</strong>
+            <strong>S/ 18,460</strong>
             <span className="kpi-growth green">↑ 12.4% vs. semana anterior</span>
           </div>
 
@@ -110,7 +109,7 @@ export default function AdminResumenTab() {
                   <div
                     className={`bar-fill ${b.gold ? 'bar-gold' : 'bar-wine'}`}
                     style={{ height: b.h }}
-                    title={`${b.day}: ${formatPrice(b.amount)} (${b.val}%)`}
+                    title={`${b.day}: S/ ${b.amount.toLocaleString('es-PE')} (${b.val}%)`}
                   />
                 </div>
                 <span className="bar-day-label">{b.day}</span>
@@ -135,7 +134,7 @@ export default function AdminResumenTab() {
                   <strong>{fav.name}</strong>
                   <small>{fav.orders} pedidos</small>
                 </div>
-                <span className="fav-price">{formatPrice(fav.sales || fav.price * fav.orders)}</span>
+                <span className="fav-price">S/ {fav.sales || fav.price * fav.orders}</span>
               </div>
             ))}
           </div>

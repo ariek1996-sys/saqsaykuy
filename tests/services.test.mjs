@@ -1,15 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import axios from 'axios';
 import { reservationsFetch } from '../src/services/reservationsApi.js';
 import {
-  getBarrancoWeather,
-  getPenExchangeRate,
-  getChefInspiration,
-  FALLBACK_WEATHER,
-  FALLBACK_EXCHANGE_RATE,
-  FALLBACK_CHEF_INSPIRATION
+  createHolidaysClient,
+  getPeruHolidays,
+  findHolidayByDate,
+  getUpcomingHolidays
 } from '../src/services/externalApi.js';
-import { formatCurrency } from '../src/data/constants.js';
+import { formatSoles } from '../src/data/constants.js';
 
 test('Fetch API (reservationsFetch) procesa respuestas exitosas y errores 409/red/timeout', async () => {
   // 1. Respuesta exitosa GET
@@ -64,47 +63,86 @@ test('Fetch API (reservationsFetch) procesa respuestas exitosas y errores 409/re
   );
 });
 
-test('Axios externalApi aplica respaldos (fallback) ante fallos de red en APIs externas', async () => {
-  const failingClient = {
-    async get() {
-      throw new Error('Network Error');
-    }
-  };
-
-  const weather = await getBarrancoWeather(failingClient);
-  const fx = await getPenExchangeRate(failingClient);
-  const chef = await getChefInspiration(failingClient);
-
-  assert.equal(weather.source, FALLBACK_WEATHER.source);
-  assert.equal(fx.usdRate, FALLBACK_EXCHANGE_RATE.usdRate);
-  assert.equal(chef.title, FALLBACK_CHEF_INSPIRATION.title);
-});
-
-test('Axios externalApi recomienda Salón Principal cuando hay llovizna en Barranco', async () => {
-  const rainyClient = {
-    async get() {
+test('Axios (getPeruHolidays) reintenta automáticamente tras fallo 503 y parsea feriados del Perú', async () => {
+  let attempts = 0;
+  const client = createHolidaysClient({
+    maxRetries: 2,
+    retryDelayMs: 0,
+    adapter: async (config) => {
+      attempts += 1;
+      if (attempts === 1) {
+        const err = new Error('Service Unavailable');
+        err.config = config;
+        err.response = { status: 503, data: { message: 'Temporalmente no disponible' } };
+        throw err;
+      }
       return {
-        durationMs: 28,
-        data: {
-          current: {
-            temperature_2m: 17.6,
-            relative_humidity_2m: 89,
-            weather_code: 53,
-            wind_speed_10m: 14.4
-          }
-        }
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: [
+          { date: '2026-07-28', localName: 'Día de la Independencia', name: 'Independence Day' },
+          { date: '2026-12-25', localName: 'Navidad', name: 'Christmas Day' }
+        ]
       };
     }
-  };
+  });
 
-  const weather = await getBarrancoWeather(rainyClient);
-  assert.equal(weather.temperature, 18);
-  assert.equal(weather.terraceIdeal, false);
-  assert.match(weather.recommendation, /Salón Principal/);
+  const result = await getPeruHolidays(2026, { client });
+  assert.equal(attempts, 2);
+  assert.equal(result.retries, 1);
+  assert.equal(result.source, 'Nager.Date API (Axios)');
+  assert.equal(result.holidays.length, 2);
+  assert.equal(findHolidayByDate(result.holidays, '2026-07-28')?.localName, 'Día de la Independencia');
+  assert.equal(getUpcomingHolidays(result.holidays, '2026-08-01', 2).length, 1);
 });
 
-test('formatCurrency convierte correctamente PEN y USD para el Context API de moneda', () => {
-  assert.equal(formatCurrency(48, 'PEN', 0.27), 'S/ 48.00');
-  assert.equal(formatCurrency(50, 'USD', 0.27), 'US$ 13.50');
-  assert.equal(formatCurrency(18.5, 'PEN', 0.27), 'S/ 18.50');
+test('Axios (getPeruHolidays) cancela la solicitud en curso con AbortController sin realizar reintentos', async () => {
+  let attempts = 0;
+  const controller = new AbortController();
+
+  const client = createHolidaysClient({
+    maxRetries: 2,
+    retryDelayMs: 0,
+    adapter: (config) =>
+      new Promise((_resolve, reject) => {
+        attempts += 1;
+        config.signal?.addEventListener('abort', () => {
+          reject(new axios.CanceledError('Canceled', 'ERR_CANCELED', config));
+        });
+        setTimeout(() => controller.abort(), 10);
+      })
+  });
+
+  await assert.rejects(
+    () => getPeruHolidays(2026, { client, signal: controller.signal }),
+    (err) => err.code === 'ERR_CANCELED' || err.isCanceled === true
+  );
+  assert.equal(attempts, 1);
+});
+
+test('Axios (getPeruHolidays) aplica calendario peruano de respaldo si agota reintentos offline', async () => {
+  let attempts = 0;
+  const client = createHolidaysClient({
+    maxRetries: 1,
+    retryDelayMs: 0,
+    adapter: async (config) => {
+      attempts += 1;
+      const err = new Error('Network Error');
+      err.config = config;
+      throw err;
+    }
+  });
+
+  const result = await getPeruHolidays(2026, { client });
+  assert.equal(attempts, 2); // 1 intento inicial + 1 reintento automático
+  assert.equal(result.source, 'Calendario local (respaldo)');
+  assert.ok(findHolidayByDate(result.holidays, '2026-07-28'));
+  assert.ok(findHolidayByDate(result.holidays, '2026-12-25'));
+});
+
+test('formatSoles formatea precios correctamente en Soles peruanos', () => {
+  assert.equal(formatSoles(48), 'S/ 48.00');
+  assert.equal(formatSoles(18.5), 'S/ 18.50');
 });

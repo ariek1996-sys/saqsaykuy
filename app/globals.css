@@ -5147,144 +5147,91 @@ button {
 }
 
 /* ========================================================
-   WIDGETS DE APIS EXTERNAS (AXIOS) + CONTEXT API (MONEDA)
+   DETECCIÓN DE FERIADOS DEL PERÚ (NAGER.DATE API · AXIOS)
    + FALLBACK DE CODE SPLITTING (React.lazy / Suspense)
    ======================================================== */
-.announcement-inner {
-  max-width: 1200px;
-  margin: 0 auto;
+.admin-date-bar-wrap {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 14px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.live-api-topbar {
-  display: inline-flex;
+.holiday-quick-chip {
+  background: #fffbeb !important;
+  border-color: #f59e0b !important;
+  color: #92400e !important;
+}
+
+.holiday-quick-chip.active {
+  background: #d97706 !important;
+  color: #ffffff !important;
+  border-color: #b45309 !important;
+}
+
+.holiday-alert-banner {
+  display: flex;
   align-items: center;
   gap: 10px;
-  flex-wrap: wrap;
-  letter-spacing: 0.02em;
-  text-transform: none;
-}
-
-.live-weather-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(242, 233, 220, 0.18);
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  color: #f8f1e7;
-}
-
-.currency-toggle-pill {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(217, 119, 6, 0.22);
-  border: 1px solid rgba(251, 191, 36, 0.45);
-  color: #fde68a;
-  padding: 3px 10px;
-  border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: background 0.15s ease, transform 0.15s ease;
-}
-
-.currency-toggle-pill:hover {
-  background: rgba(217, 119, 6, 0.38);
-  transform: translateY(-1px);
-}
-
-.currency-toggle-pill small {
-  opacity: 0.85;
-  font-weight: 400;
-}
-
-.currency-pill-menu {
-  border-color: #d97706 !important;
-  color: #92400e !important;
-  background: #fffbeb !important;
-}
-
-.weather-inline-tip {
-  display: inline-block;
-  margin-top: 8px;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: #faf4ec;
-  border: 1px solid #ebd9c8;
-  color: #401824;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.chef-api-banner {
-  margin-top: 32px;
-  background: #ffffff;
-  border: 1px solid #ebd9c8;
-  border-left: 4px solid #d97706;
-  border-radius: 14px;
-  padding: 18px 22px;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  box-shadow: 0 4px 14px rgba(64, 24, 36, 0.05);
-}
-
-.chef-api-thumb {
-  width: 78px;
-  height: 78px;
+  padding: 10px 16px;
   border-radius: 10px;
-  object-fit: cover;
-  flex-shrink: 0;
-  border: 1px solid #eee5da;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-left: 4px solid #d97706;
+  color: #78350f;
+  font-size: 13px;
 }
 
-.chef-api-text {
-  flex: 1;
-}
-
-.chef-api-text h3 {
+.holiday-alert-flag {
   font-size: 18px;
-  color: #2d1e18;
-  margin: 4px 0;
+  line-height: 1;
 }
 
-.chef-api-text p {
-  font-size: 13.5px;
-  color: #6b5c51;
-  margin: 0;
+.holiday-api-source-tag {
+  margin-left: auto;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fde68a;
+  white-space: nowrap;
 }
 
-/* PANEL DE APIS EXTERNAS EN ADMIN RESUMEN */
-.external-api-panel {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 16px;
-  margin-bottom: 20px;
+.holiday-modal-alert {
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-left: 4px solid #d97706;
+  color: #78350f;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  margin-bottom: 12px;
 }
 
-.external-api-card {
+.holidays-api-strip {
   background: #ffffff;
   border: 1px solid #eee7dd;
-  border-left: 4px solid #401824;
+  border-left: 4px solid #d97706;
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 16px 20px;
+  margin-bottom: 22px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
 }
 
-.ext-api-head {
+.holidays-strip-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.holidays-strip-head h4 {
+  font-size: 15px;
+  color: #2d1e18;
+  margin-top: 4px;
 }
 
 .ext-api-badge {
@@ -5300,12 +5247,10 @@ button {
   border: 1px solid #f6d8be;
 }
 
-.btn-ext-refresh,
-.btn-ext-currency,
-.btn-admin-currency-chip {
+.btn-ext-refresh {
   font-size: 11.5px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 6px;
   border: 1px solid #e5d8cc;
   background: #faf7f2;
@@ -5314,39 +5259,72 @@ button {
   transition: all 0.15s ease;
 }
 
-.btn-ext-refresh:hover,
-.btn-ext-currency:hover,
-.btn-admin-currency-chip:hover {
+.btn-ext-refresh:hover {
   background: #401824;
   color: #ffffff;
   border-color: #401824;
 }
 
-.ext-api-body {
-  display: flex;
-  align-items: flex-start;
+.holidays-pills-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 12px;
+  margin-bottom: 10px;
 }
 
-.ext-weather-emoji {
-  font-size: 28px;
+.holiday-chip-card {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #efe4d7;
+  background: #faf7f2;
+  text-align: left;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.holiday-chip-card:hover {
+  border-color: #d97706;
+  background: #fffbeb;
+  transform: translateY(-1px);
+}
+
+.holiday-flag {
+  font-size: 20px;
   line-height: 1;
-  margin-top: 2px;
 }
 
-.ext-api-body strong {
+.holiday-chip-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.holiday-chip-text strong {
   display: block;
-  font-size: 14px;
-  color: #2d1e18;
-}
-
-.ext-api-body p {
   font-size: 12.5px;
-  color: #5a4f47;
-  margin: 2px 0 4px;
+  color: #2d1e18;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.ext-api-body small {
+.holiday-chip-text small {
+  font-size: 11.5px;
+  color: #7b6d60;
+  text-transform: capitalize;
+}
+
+.holiday-demand-tag {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #b45309;
+  white-space: nowrap;
+}
+
+.holidays-source-meta {
+  display: block;
   font-size: 11px;
   color: #8c7e73;
 }
@@ -5381,14 +5359,251 @@ button {
 }
 
 @media (max-width: 820px) {
-  .external-api-panel {
+  .holidays-pills-grid {
     grid-template-columns: 1fr;
   }
-  .announcement-inner {
-    justify-content: center;
+  .holiday-alert-banner {
+    flex-wrap: wrap;
   }
-  .chef-api-banner {
-    flex-direction: column;
-    text-align: center;
-  }
+}
+
+/* ========================================================
+   CANCELACIÓN DE RESERVA POR NÚMERO (PORTAL CLIENTE)
+   ======================================================== */
+.nav-menu .nav-link-btn.nav-link-cancel {
+  color: #8c2638;
+  font-weight: 600;
+}
+
+.hero-cancel-row {
+  margin-top: 12px;
+}
+
+.btn-hero-cancel-link {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #f3d6b0;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s ease;
+}
+
+.btn-hero-cancel-link:hover {
+  color: #ffffff;
+}
+
+.footer-col.admin-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.btn-footer-cancel-res {
+  border-color: rgba(243, 214, 176, 0.45) !important;
+  color: #f9e6cb !important;
+}
+
+.ticket-code-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn-copy-code {
+  background: #ffffff;
+  border: 1px solid #d9c5cb;
+  color: var(--color-wine-brand);
+  border-radius: 4px;
+  padding: 3px 9px;
+  font-size: 10.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-copy-code:hover {
+  background: var(--color-wine-brand);
+  color: #ffffff;
+  border-color: var(--color-wine-brand);
+}
+
+.ticket-code-help {
+  display: block;
+  margin-top: 6px;
+  font-size: 10.5px;
+  color: var(--color-text-muted);
+}
+
+.cancel-modal-card {
+  background: #ffffff;
+  border-radius: var(--radius-lg);
+  max-width: 480px;
+  width: 100%;
+  padding: 30px;
+  position: relative;
+  box-shadow: var(--shadow-deep);
+}
+
+.cancel-search-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cancel-code-input-wrap {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: #ffffff;
+  overflow: hidden;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cancel-code-input-wrap:focus-within {
+  border-color: var(--color-wine-brand);
+  box-shadow: 0 0 0 3px rgba(64, 24, 36, 0.12);
+}
+
+.cancel-hash-prefix {
+  padding: 0 12px;
+  background: #faf7f2;
+  color: var(--color-wine-brand);
+  font-weight: 800;
+  font-size: 16px;
+  border-right: 1px solid var(--color-border);
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+}
+
+.cancel-code-input-wrap input {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  flex: 1;
+  padding: 11px 12px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.cancel-code-hint {
+  display: block;
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--color-text-muted);
+}
+
+.cancel-code-mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  letter-spacing: 0.06em;
+  color: var(--color-wine-brand);
+}
+
+.cancel-status-pill {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.cancel-status-pill.is-confirmed {
+  background: #e8f5e9;
+  color: #1b5e20;
+}
+
+.cancel-status-pill.is-cancelled {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.cancel-policy-warning {
+  background: #fff7ed;
+  border: 1px solid #fed7aa;
+  color: #9a3412;
+  font-size: 12.5px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  margin: 14px 0;
+}
+
+.cancel-already-notice {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #475569;
+  font-size: 12.5px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  margin: 14px 0;
+}
+
+.btn-danger-cancel {
+  background: #b91c1c;
+  color: #ffffff;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 11px 22px;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-danger-cancel:hover:not(:disabled) {
+  background: #991b1b;
+  transform: translateY(-1px);
+}
+
+.btn-danger-cancel:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.cancel-success-box {
+  text-align: center;
+  padding: 8px 6px 4px;
+}
+
+.cancel-success-icon {
+  width: 48px;
+  height: 48px;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: #e8f5e9;
+  color: #15803d;
+  font-size: 24px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cancel-success-box h3 {
+  font-family: var(--font-serif);
+  font-size: 20px;
+  color: var(--color-wine-brand);
+  margin-bottom: 8px;
+}
+
+.cancel-success-box p {
+  font-size: 13.5px;
+  color: #475569;
+  margin-bottom: 8px;
+  line-height: 1.5;
+}
+
+.cancel-success-box small {
+  font-size: 11.5px;
+  color: var(--color-text-muted);
 }

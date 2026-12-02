@@ -1,0 +1,1620 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Informe Examen Final · Restaurante Saqsaykuy (IDAT)</title>
+  <style>
+    :root {
+      --wine: #401824;
+      --wine-mid: #5c2333;
+      --wine-soft: #f9f1f3;
+      --gold: #b45309;
+      --gold-bright: #d97706;
+      --gold-soft: #fffbeb;
+      --green: #15803d;
+      --green-soft: #f0fdf4;
+      --blue: #1d4ed8;
+      --blue-soft: #eff6ff;
+      --cream: #faf7f2;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --text: #334155;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --border-warm: #e7dfd5;
+      --code-bg: #0f172a;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: #f1ede6;
+      color: var(--text);
+      line-height: 1.62;
+      padding: 28px 16px 56px;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .toolbar-sticky {
+      max-width: 980px;
+      margin: 0 auto 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      border: 1px solid var(--border-warm);
+      border-radius: 10px;
+      padding: 10px 16px;
+      box-shadow: 0 2px 10px rgba(64, 24, 36, 0.06);
+    }
+
+    .toolbar-tip {
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .toolbar-tip strong {
+      color: var(--wine);
+    }
+
+    .toolbar-btns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 15px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 7px;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.18s ease;
+    }
+
+    .btn-wine {
+      background: var(--wine);
+      color: #ffffff;
+    }
+
+    .btn-wine:hover {
+      background: var(--wine-mid);
+    }
+
+    .btn-outline-wine {
+      background: #ffffff;
+      color: var(--wine);
+      border-color: #d8c2c8;
+    }
+
+    .btn-outline-wine:hover {
+      background: var(--wine-soft);
+    }
+
+    .btn-outline-blue {
+      background: #ffffff;
+      color: var(--blue);
+      border-color: #bfdbfe;
+    }
+
+    .btn-outline-blue:hover {
+      background: var(--blue-soft);
+    }
+
+    .page {
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--paper);
+      border-radius: 14px;
+      border: 1px solid var(--border-warm);
+      box-shadow: 0 10px 34px rgba(64, 24, 36, 0.08);
+      overflow: hidden;
+    }
+
+    /* PORTADA / ENCABEZADO */
+    .cover-header {
+      background: linear-gradient(135deg, #2d0f18 0%, #401824 58%, #5c2333 100%);
+      color: #ffffff;
+      padding: 40px 48px 34px;
+      position: relative;
+    }
+
+    .cover-header::after {
+      content: "";
+      display: block;
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 5px;
+      background: linear-gradient(90deg, #b45309, #f59e0b, #b45309);
+    }
+
+    .cover-eyebrow {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 1.6px;
+      text-transform: uppercase;
+      color: #fbbf24;
+      margin-bottom: 10px;
+    }
+
+    .cover-header h1 {
+      font-family: Georgia, "Playfair Display", "Times New Roman", serif;
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      line-height: 1.2;
+      margin-bottom: 8px;
+    }
+
+    .cover-sub {
+      font-size: 15px;
+      color: #f3e8ec;
+      max-width: 760px;
+      margin-bottom: 20px;
+    }
+
+    .cover-meta-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .cover-meta-item {
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      padding: 9px 12px;
+    }
+
+    .cover-meta-item small {
+      display: block;
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #fde68a;
+      margin-bottom: 2px;
+    }
+
+    .cover-meta-item strong {
+      font-size: 12.5px;
+      color: #ffffff;
+      font-weight: 600;
+    }
+
+    /* INDICE RAPIDO */
+    .toc-bar {
+      background: var(--cream);
+      border-bottom: 1px solid var(--border-warm);
+      padding: 14px 48px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      font-size: 12.5px;
+    }
+
+    .toc-bar a {
+      color: var(--wine);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .toc-bar a:hover {
+      text-decoration: underline;
+    }
+
+    .content {
+      padding: 36px 48px 48px;
+    }
+
+    section {
+      margin-bottom: 40px;
+    }
+
+    h2 {
+      font-family: Georgia, "Playfair Display", serif;
+      font-size: 21px;
+      color: var(--wine);
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+      border-bottom: 2px solid #efe5e8;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .sec-num {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--wine);
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.5px;
+    }
+
+    h3 {
+      font-size: 15.5px;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 20px 0 9px;
+    }
+
+    p {
+      font-size: 14px;
+      margin-bottom: 11px;
+    }
+
+    ul, ol {
+      margin: 8px 0 14px 20px;
+      font-size: 14px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    strong {
+      color: var(--ink);
+    }
+
+    /* TABLAS */
+    .table-wrap {
+      overflow-x: auto;
+      margin: 12px 0 18px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.2px;
+    }
+
+    th {
+      background: var(--cream);
+      color: var(--wine);
+      text-align: left;
+      padding: 10px 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-warm);
+    }
+
+    td {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:nth-child(even) td {
+      background: #fcfbfa;
+    }
+
+    /* CAMPOS EDITABLES DE INTEGRANTES */
+    .editable-name {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px dashed #c8a2ad;
+      background: #fff9fa;
+      color: var(--wine);
+      font-weight: 700;
+      outline: none;
+    }
+
+    .editable-name:focus {
+      border-style: solid;
+      border-color: var(--gold-bright);
+      background: #fffbeb;
+    }
+
+    /* GRIDS Y TARJETAS */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 13px;
+      margin: 14px 0;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--wine);
+      border-radius: 9px;
+      padding: 14px 16px;
+    }
+
+    .card.gold { border-top-color: var(--gold-bright); }
+    .card.green { border-top-color: var(--green); }
+    .card.blue { border-top-color: var(--blue); }
+
+    .card h4 {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .card p {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .card .card-meta {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--wine);
+      background: var(--wine-soft);
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-top: 4px;
+    }
+
+    .kpi-tile {
+      background: var(--cream);
+      border: 1px solid var(--border-warm);
+      border-radius: 9px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .kpi-tile strong {
+      display: block;
+      font-size: 22px;
+      color: var(--wine);
+      line-height: 1.2;
+      margin-bottom: 4px;
+    }
+
+    .kpi-tile span {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .callout {
+      background: var(--cream);
+      border: 1px solid var(--border-warm);
+      border-left: 4px solid var(--gold-bright);
+      border-radius: 8px;
+      padding: 12px 16px;
+      font-size: 13.5px;
+      margin: 14px 0;
+    }
+
+    .callout.green {
+      background: var(--green-soft);
+      border-color: #bbf7d0;
+      border-left-color: var(--green);
+    }
+
+    .links-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 12px 0 18px;
+    }
+
+    /* TOKENS DE COLOR */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin: 14px 0;
+    }
+
+    .swatch-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      background: #ffffff;
+    }
+
+    .swatch-color {
+      height: 48px;
+    }
+
+    .swatch-info {
+      padding: 8px 10px;
+      font-size: 12px;
+    }
+
+    .swatch-info strong {
+      display: block;
+      font-size: 12.5px;
+    }
+
+    /* DIAGRAMA ARQUITECTURA */
+    .diagram-box {
+      background: #fcfaf7;
+      border: 1px solid var(--border-warm);
+      border-radius: 10px;
+      padding: 16px;
+      margin: 16px 0;
+      text-align: center;
+    }
+
+    .diagram-box svg {
+      max-width: 100%;
+      height: auto;
+    }
+
+    /* GALERÍA DE IMÁGENES / WIREFRAMES / PANTALLAZOS */
+    .gallery-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+      margin: 16px 0;
+    }
+
+    .figure-card {
+      background: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .figure-card.full-span {
+      grid-column: span 2;
+    }
+
+    .figure-media {
+      background: #f8f6f2;
+      border-bottom: 1px solid var(--border);
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 210px;
+    }
+
+    .figure-media img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 5px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+    }
+
+    .figure-media.mobile-frame img {
+      max-width: 240px;
+      margin: 0 auto;
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
+    }
+
+    .figure-caption {
+      padding: 10px 13px;
+      font-size: 12.5px;
+    }
+
+    .figure-caption strong {
+      display: block;
+      color: var(--wine);
+      font-size: 13px;
+      margin-bottom: 2px;
+    }
+
+    .figure-caption span {
+      color: var(--muted);
+    }
+
+    /* EMBED FIGMA & UPLOADER OPCIONAL */
+    .figma-embed-wrap {
+      display: none;
+      margin: 14px 0 18px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      background: #f8fafc;
+    }
+
+    .figma-embed-wrap.open {
+      display: block;
+    }
+
+    .figma-embed-wrap iframe {
+      width: 100%;
+      height: 480px;
+      border: none;
+      display: block;
+    }
+
+    .figma-slot-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin: 14px 0;
+    }
+
+    .figma-slot {
+      border: 1.5px dashed #cbd5e1;
+      border-radius: 10px;
+      background: #fafaf9;
+      padding: 12px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .figma-slot.has-image {
+      border-style: solid;
+      border-color: var(--border);
+      background: #ffffff;
+      padding: 0;
+      overflow: hidden;
+      text-align: left;
+    }
+
+    .figma-slot img.slot-preview {
+      width: 100%;
+      display: none;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .figma-slot.has-image img.slot-preview {
+      display: block;
+    }
+
+    .figma-slot.has-image .slot-placeholder {
+      display: none;
+    }
+
+    .slot-placeholder {
+      padding: 18px 8px 10px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .slot-placeholder strong {
+      display: block;
+      color: var(--wine);
+      margin-bottom: 4px;
+    }
+
+    .slot-footer {
+      padding: 8px 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .slot-upload-btn {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--wine);
+      background: var(--wine-soft);
+      border: 1px solid #dfc6cd;
+      border-radius: 6px;
+      padding: 5px 10px;
+      cursor: pointer;
+    }
+
+    /* CÓDIGO */
+    pre {
+      background: var(--code-bg);
+      color: #e2e8f0;
+      padding: 14px 16px;
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.2px;
+      line-height: 1.55;
+      overflow-x: auto;
+      margin: 10px 0 16px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      background: #f1f5f9;
+      color: var(--wine);
+      padding: 1.5px 5px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+    }
+
+    pre code {
+      background: transparent;
+      color: inherit;
+      padding: 0;
+      border: none;
+    }
+
+    .doc-footer {
+      background: var(--cream);
+      border-top: 1px solid var(--border-warm);
+      padding: 18px 48px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* IMPRESIÓN / EXPORTAR A PDF */
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .no-print,
+      .toolbar-sticky,
+      .toc-bar,
+      .figma-embed-wrap,
+      .slot-upload-btn {
+        display: none !important;
+      }
+      .figma-slot:not(.has-image) {
+        border-style: dashed;
+      }
+      .page {
+        max-width: 100%;
+        border: none;
+        box-shadow: none;
+        border-radius: 0;
+      }
+      .cover-header {
+        padding: 28px 32px 24px;
+      }
+      .content {
+        padding: 24px 32px 28px;
+      }
+      .editable-name {
+        border: none;
+        background: transparent;
+        padding: 0;
+      }
+      h2, h3 {
+        page-break-after: avoid;
+        break-after: avoid;
+      }
+      .card, .kpi-tile, .figure-card, table, pre, .diagram-box, .callout {
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .cover-header, .content, .toc-bar, .doc-footer {
+        padding-left: 20px;
+        padding-right: 20px;
+      }
+      .cover-meta-grid, .grid-2, .grid-3, .grid-4, .gallery-2, .swatch-grid, .figma-slot-grid {
+        grid-template-columns: 1fr;
+      }
+      .figure-card.full-span {
+        grid-column: span 1;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA DE ACCIONES (NO SE IMPRIME) -->
+  <div class="toolbar-sticky no-print">
+    <div class="toolbar-tip">
+      <strong>✏️ Listo para entregar:</strong> Haz clic en los nombres de integrantes para editarlos en línea y luego pulsa <em>Imprimir / Guardar PDF</em>.
+    </div>
+    <div class="toolbar-btns">
+      <button type="button" class="btn btn-outline-wine" onclick="toggleFigmaEmbed()">🎨 Ver / Ocultar Figma Interactivo</button>
+      <button type="button" class="btn btn-wine" onclick="window.print()">🖨️ Imprimir / Guardar en PDF</button>
+    </div>
+  </div>
+
+  <div class="page">
+
+    <!-- ENCABEZADO / PORTADA -->
+    <header class="cover-header">
+      <div class="cover-eyebrow">❖ Instituto de Educación Superior IDAT · Examen Final</div>
+      <h1>Informe Técnico de Examen Final<br>Restaurante Saqsaykuy</h1>
+      <p class="cover-sub">
+        Plataforma Web Gastronómica, Gestión de Reservas en Tiempo Real sin Overbooking, Consumo de APIs Externas y Tablero de Reportes Gerenciales en React 19.
+      </p>
+      <div class="cover-meta-grid">
+        <div class="cover-meta-item">
+          <small>Unidad Didáctica</small>
+          <strong>Desarrollo Web Frontend con React</strong>
+        </div>
+        <div class="cover-meta-item">
+          <small>Stack Principal</small>
+          <strong>React 19 · Redux Toolkit · Axios</strong>
+        </div>
+        <div class="cover-meta-item">
+          <small>Calidad Verificada</small>
+          <strong>29/29 Tests · SUS 92.5/100</strong>
+        </div>
+        <div class="cover-meta-item">
+          <small>Fecha de Entrega</small>
+          <strong>Diciembre 2026 · v2.0.0</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- ÍNDICE DE NAVEGACIÓN (NO SE IMPRIME) -->
+    <nav class="toc-bar no-print" aria-label="Índice del informe">
+      <a href="#integrantes">1. Integrantes</a>
+      <a href="#descripcion">2. Descripción</a>
+      <a href="#necesidades">3. Necesidades y 4 Reportes</a>
+      <a href="#wireframes">4. Wireframes</a>
+      <a href="#figma">5. Prototipo Figma</a>
+      <a href="#react-app">6. Aplicación React</a>
+      <a href="#entorno">7. Entorno y Repositorio</a>
+      <a href="#pantallazos">8. Pantallazos React</a>
+      <a href="#exposicion">9. Explicación de Código</a>
+    </nav>
+
+    <main class="content">
+
+      <!-- 1. INTEGRANTES -->
+      <section id="integrantes">
+        <h2><span class="sec-num">01</span> Integrantes — Nombres y Responsabilidades</h2>
+        <p>
+          El desarrollo integral del proyecto <strong>Saqsaykuy</strong> fue distribuido en tres roles técnicos complementarios, abarcando desde la investigación UX y prototipado en Figma hasta la arquitectura avanzada en React, pruebas automatizadas y despliegue.
+        </p>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 24%;">Integrante</th>
+                <th style="width: 24%;">Rol Asignado</th>
+                <th>Responsabilidades Principales</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="editable-name" contenteditable="true" title="Haz clic para editar">Diego [Apellidos]</span></td>
+                <td><strong>Líder Técnico &amp; Arquitecto Frontend React</strong></td>
+                <td>
+                  Arquitectura modular en React 19 + JSX; separación de <strong>Context API</strong> (<code>Auth</code>, <code>Modal</code>, <code>UI</code>); gestión global con <strong>Redux Toolkit + Reselect</strong>; motor anti-solapamientos (<code>reservations.mjs</code>); consumo resiliente de APIs (<strong>Fetch</strong> y <strong>Axios</strong> con <em>Retry</em> y <code>AbortController</code>); plano arquitectónico de mesas; optimización (<code>React.lazy</code>) y despliegue dual (Render Cloud y XAMPP Apache/PHP/MySQL).
+                </td>
+              </tr>
+              <tr>
+                <td><span class="editable-name" contenteditable="true" title="Haz clic para editar">[Nombre de Integrante 2]</span></td>
+                <td><strong>Diseñador UI/UX &amp; Especialista en Figma</strong></td>
+                <td>
+                  Identidad visual peruana, paleta cromática y tokens tipográficos; elaboración de wireframes estructurales de escritorio y móvil (<code>390 px</code>); construcción del prototipo interactivo de alta fidelidad en Figma con transiciones <code>Dissolve 180 ms</code>; verificación de accesibilidad WCAG 2.1 AA/AAA y diseño responsivo <em>mobile-first</em>.
+                </td>
+              </tr>
+              <tr>
+                <td><span class="editable-name" contenteditable="true" title="Haz clic para editar">[Nombre de Integrante 3]</span></td>
+                <td><strong>Analista Funcional, QA &amp; Documentación</strong></td>
+                <td>
+                  Análisis de requerimientos del restaurante (administración, 4 reportes gerenciales y experiencia de comensales); protocolo formal de pruebas de usabilidad (tareas T1–T5, SUS 92.5/100 y ciclo iterativo); validación de las <strong>29 pruebas automatizadas</strong>; redacción del informe final, evidencias visuales y guion de exposición.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 2. DESCRIPCIÓN DEL PROYECTO -->
+      <section id="descripcion">
+        <h2><span class="sec-num">02</span> Descripción del Proyecto</h2>
+        <p>
+          <strong>Saqsaykuy</strong> (del quechua: <em>"saciar el apetito"</em>, <em>"comer a gusto"</em>) es una plataforma digital de vanguardia creada para modernizar la operación de un restaurante de alta cocina peruana ubicado en <strong>Barranco, Lima</strong>. La solución conecta en una misma aplicación <strong>SPA en React 19</strong> el portal comercial del comensal con el panel operativo del restaurante sobre una base de datos compartida en tiempo real.
+        </p>
+
+        <div class="diagram-box">
+          <svg viewBox="0 0 880 235" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama de arquitectura del sistema Restaurante Saqsaykuy">
+            <defs>
+              <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                <path d="M 0 1 L 10 5 L 0 9 z" fill="#64748b"/>
+              </marker>
+            </defs>
+            <!-- Bloque 1: Comensal -->
+            <rect x="10" y="18" width="195" height="198" rx="10" fill="#f9f1f3" stroke="#401824" stroke-width="1.6"/>
+            <text x="107" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#401824">PORTAL DEL COMENSAL</text>
+            <rect x="24" y="56" width="167" height="30" rx="6" fill="#ffffff" stroke="#d8c2c8"/>
+            <text x="107" y="75" text-anchor="middle" font-size="11" fill="#334155">Inicio, Historia y Ambientes</text>
+            <rect x="24" y="94" width="167" height="30" rx="6" fill="#ffffff" stroke="#d8c2c8"/>
+            <text x="107" y="113" text-anchor="middle" font-size="11" fill="#334155">La Carta + Filtros en Vivo</text>
+            <rect x="24" y="132" width="167" height="30" rx="6" fill="#ffffff" stroke="#d8c2c8"/>
+            <text x="107" y="151" text-anchor="middle" font-size="11" fill="#334155">Reserva + Alerta Feriados</text>
+            <rect x="24" y="170" width="167" height="30" rx="6" fill="#ffffff" stroke="#d8c2c8"/>
+            <text x="107" y="189" text-anchor="middle" font-size="11" fill="#334155">Pasarela Yape + Ticket PDF</text>
+
+            <!-- Bloque 2: Núcleo React -->
+            <rect x="245" y="18" width="210" height="198" rx="10" fill="#fffbeb" stroke="#d97706" stroke-width="1.6"/>
+            <text x="350" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#92400e">NÚCLEO REACT 19</text>
+            <rect x="260" y="56" width="180" height="34" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+            <text x="350" y="71" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Context API (3 Contextos)</text>
+            <text x="350" y="84" text-anchor="middle" font-size="9.5" fill="#64748b">Auth · Modals · UI (SSR-safe)</text>
+            <rect x="260" y="98" width="180" height="36" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+            <text x="350" y="113" text-anchor="middle" font-size="11" font-weight="700" fill="#0f172a">Redux Toolkit + Reselect</text>
+            <text x="350" y="127" text-anchor="middle" font-size="9.5" fill="#64748b">reservations · menu · externalApi</text>
+            <rect x="260" y="142" width="180" height="28" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+            <text x="350" y="160" text-anchor="middle" font-size="10.5" fill="#334155">Motor Reglas (reservations.mjs)</text>
+            <rect x="260" y="176" width="180" height="28" rx="6" fill="#ffffff" stroke="#fcd34d"/>
+            <text x="350" y="194" text-anchor="middle" font-size="10.5" fill="#334155">React.lazy · memo · useDebounce</text>
+
+            <!-- Bloque 3: APIs & Persistencia -->
+            <rect x="495" y="18" width="175" height="198" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="1.6"/>
+            <text x="582" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#166534">APIS Y DATOS</text>
+            <rect x="508" y="58" width="149" height="44" rx="6" fill="#ffffff" stroke="#86efac"/>
+            <text x="582" y="76" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Fetch API → REST</text>
+            <text x="582" y="92" text-anchor="middle" font-size="9.5" fill="#64748b">/api/reservations · PHP</text>
+            <rect x="508" y="110" width="149" height="44" rx="6" fill="#ffffff" stroke="#86efac"/>
+            <text x="582" y="128" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">SQLite D1 / MySQL</text>
+            <text x="582" y="144" text-anchor="middle" font-size="9.5" fill="#64748b">Triggers + Version 409</text>
+            <rect x="508" y="162" width="149" height="42" rx="6" fill="#ffffff" stroke="#86efac"/>
+            <text x="582" y="180" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f172a">Axios → Nager.Date</text>
+            <text x="582" y="195" text-anchor="middle" font-size="9.5" fill="#64748b">Feriados PE + Retry</text>
+
+            <!-- Bloque 4: Backoffice -->
+            <rect x="705" y="18" width="165" height="198" rx="10" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.6"/>
+            <text x="787" y="42" text-anchor="middle" font-size="12" font-weight="700" fill="#1e40af">BACKOFFICE ADMIN</text>
+            <rect x="718" y="56" width="139" height="30" rx="6" fill="#ffffff" stroke="#bfdbfe"/>
+            <text x="787" y="75" text-anchor="middle" font-size="11" fill="#334155">Resumen + 4 KPIs</text>
+            <rect x="718" y="94" width="139" height="30" rx="6" fill="#ffffff" stroke="#bfdbfe"/>
+            <text x="787" y="113" text-anchor="middle" font-size="11" fill="#334155">Gestión de Carta</text>
+            <rect x="718" y="132" width="139" height="30" rx="6" fill="#ffffff" stroke="#bfdbfe"/>
+            <text x="787" y="151" text-anchor="middle" font-size="11" fill="#334155">Plano de Mesas</text>
+            <rect x="718" y="170" width="139" height="30" rx="6" fill="#ffffff" stroke="#bfdbfe"/>
+            <text x="787" y="189" text-anchor="middle" font-size="11" fill="#334155">Reportes y PDF</text>
+
+            <!-- Flechas -->
+            <line x1="205" y1="117" x2="242" y2="117" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+            <line x1="455" y1="117" x2="492" y2="117" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+            <line x1="670" y1="117" x2="702" y2="117" stroke="#64748b" stroke-width="1.8" marker-end="url(#arrow)" marker-start="url(#arrow)"/>
+          </svg>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>Objetivo para los Comensales</h4>
+            <p>Brindar una experiencia digital inmersiva con carta categorizada y precios claros, reserva autónoma en tiempo real (1 a 8 personas), avisos de alta demanda/feriados, garantía con Yape/Tarjeta y ticket imprimible.</p>
+          </div>
+          <div class="card gold">
+            <h4>Objetivo para la Administración</h4>
+            <p>Centralizar la operación en un panel con control visual del plano arquitectónico de mesas (6 mesas en 3 ambientes, 26 asientos), gestión instantánea de stock en cocina, alertas de feriados peruanos y 4 reportes estratégicos.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. ANÁLISIS DE LAS NECESIDADES -->
+      <section id="necesidades">
+        <h2><span class="sec-num">03</span> Análisis de las Necesidades</h2>
+
+        <h3>3.1 Administración del Restaurante</h3>
+        <p>
+          El levantamiento de requerimientos evidenció que operar con agendas manuales o mensajería informal genera <strong>duplicaciones de mesa (<em>overbooking</em>)</strong>, incertidumbre en las horas de desocupación (estadías de 60, 90 o 120 min), colapsos imprevistos durante <strong>horas pico</strong> (<code>13:00–15:30</code> y <code>20:00–22:30</code>) y <strong>feriados nacionales</strong>, pérdida de ingresos por inasistencias (<em>no-shows</em>) y desincronización de platos agotados entre cocina y comensales.
+        </p>
+
+        <h3>Reportes: 4 Importantes del Sistema</h3>
+        <p>
+          Para sustentar la toma de decisiones diarias y semanales, el backoffice administrativo consolida <strong>4 reportes gerenciales clave</strong> sincronizados con el estado global de Redux Toolkit:
+        </p>
+
+        <div class="grid-2">
+          <div class="card">
+            <h4>1. Reporte de Ventas Diarias y Tendencia Semanal</h4>
+            <p>
+              Monitorea la facturación acumulada con filtro por horizonte temporal (<strong>Hoy: S/ 3,248</strong>, <strong>Semana: S/ 18,460</strong>, <strong>Mes: S/ 74,920</strong>), variación positiva (<strong>↑ +12.5%</strong>), gráfico de barras de lunes a domingo, día pico histórico (<strong>S/ 3,820</strong>) y promedio diario (<strong>S/ 2,637</strong>).
+            </p>
+            <span class="card-meta">AdminReportesTab.jsx · AdminResumenTab.jsx</span>
+          </div>
+
+          <div class="card gold">
+            <h4>2. Reporte de Aforo en Vivo y Ocupación por Turnos</h4>
+            <p>
+              Evalúa la saturación del restaurante por franja horaria (<code>13:00</code> a <code>22:00</code>) mediante el selector memoizado <code>selectReportTurnoMetrics</code>. Muestra comensales sentados sobre <strong>26 asientos totales</strong>, semáforo operativo y desglose de mesas <strong>Libres</strong>, <strong>Próximas (&lt;45m)</strong> y <strong>Ocupadas</strong>.
+            </p>
+            <span class="card-meta">AdminReportesTab.jsx · AdminReservasTab.jsx</span>
+          </div>
+
+          <div class="card green">
+            <h4>3. Reporte de Demanda de Carta y Rotación de Platos</h4>
+            <p>
+              Identifica los platos con mayor salida (<em>Lomo saltado</em>: 22 pedidos / S/ 1,530; <em>Ají de gallina</em>: 14 pedidos / S/ 864; <em>Causa limeña</em>: 11 pedidos / S/ 319; <em>Pisco sour</em>: 18 pedidos / S/ 504) y supervisa quiebres de inventario (<strong>8 disponibles · 1 agotado: Picarones</strong>).
+            </p>
+            <span class="card-meta">AdminResumenTab.jsx · AdminCartaTab.jsx</span>
+          </div>
+
+          <div class="card blue">
+            <h4>4. Reporte de Ticket Promedio y Auditoría de Reservas</h4>
+            <p>
+              Analiza el consumo medio por comensal (<strong>S/ 58.00</strong>), depósitos de garantía deducibles (<strong>S/ 50.00</strong>), distribución por pasarela (<strong>Yape QR 65%</strong>, <strong>Tarjeta 25%</strong>, <strong>Plin 10%</strong>), reducción de <strong>No-Shows al 0%</strong>, historial con cancelación lógica y botón de exportación PDF.
+            </p>
+            <span class="card-meta">AdminReportesTab.jsx · AdminReservasTab.jsx</span>
+          </div>
+        </div>
+
+        <h3>3.2 Necesidades de los Clientes (Comensales)</h3>
+        <ul>
+          <li><strong>Transparencia gastronómica:</strong> Visualizar fotografías reales, descripción de ingredientes, distintivos de la casa, precios claros en Soles (<code>formatSoles</code>) y disponibilidad actualizada sin sorpresas en mesa.</li>
+          <li><strong>Reserva autónoma 24/7 sin llamadas:</strong> Seleccionar fecha, grupo (1 a 8 personas), horario en intervalos de 15 minutos, duración con cálculo inmediato de hora de salida y mesa según ambiente (<em>Salón Principal</em>, <em>Terraza Barranco</em> o <em>Salón Privado Cava</em>).</li>
+          <li><strong>Prevención de congestión:</strong> Recibir avisos automáticos si la fecha elegida es un <strong>feriado nacional del Perú</strong> o corresponde a una <strong>hora punta</strong>.</li>
+          <li><strong>Seguridad, personalización y autogestión de cancelación:</strong> Abonar garantía por Yape/Plin, tarjeta o compromiso en local, dejar notas de alergias o celebraciones, descargar un <strong>ticket digital oficial</strong> con botón para copiar el código y <strong>cancelar la reserva en línea con su número de reserva</strong> liberando la mesa al instante.</li>
+        </ul>
+      </section>
+
+      <!-- 4. DISEÑO DE WIREFRAMES -->
+      <section id="wireframes">
+        <h2><span class="sec-num">04</span> Diseño de Wireframes</h2>
+        <p>
+          En la etapa inicial de arquitectura de información se diseñaron wireframes de baja y media fidelidad para validar la jerarquía de contenidos, la legibilidad de la agenda, el manejo de escenarios sin disponibilidad y la ergonomía móvil antes de invertir en desarrollo frontend.
+        </p>
+
+        <div class="links-row">
+          <a href="https://www.figma.com/design/gJIDhEGPXbfV2wJFnrRv6v/Restaurante-Saqsaykuy?node-id=0-1&p=f&t=3Xo0HYQPlgp3O11q-0" target="_blank" rel="noopener" class="btn btn-wine">
+            🎨 Link del Diseño en Figma — Restaurante Saqsaykuy ↗
+          </a>
+          <a href="https://www.figma.com/design/7Kp5CqlryNmFzUUP1n1r8k?node-id=4-184" target="_blank" rel="noopener" class="btn btn-outline-wine">
+            📐 Wireframes Base de Reservas (Fase 1) ↗
+          </a>
+        </div>
+
+        <div class="gallery-2">
+          <figure class="figure-card">
+            <div class="figure-media">
+              <img src="docs/wireframes/01_admin.svg" alt="Wireframe del panel administrativo y agenda diaria">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Wireframe 01 · Panel Administrativo y Agenda</strong>
+              <span>Barra lateral de navegación, 3 KPIs superiores, calendario mensual y lista operativa con acciones de edición/cancelación.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card">
+            <div class="figure-media">
+              <img src="docs/wireframes/02_form.svg" alt="Wireframe del formulario modal de nueva reserva">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Wireframe 02 · Modal de Registro de Reserva</strong>
+              <span>Formulario estructurado con nombre, teléfono, fecha, comensales, hora/duración, selector de mesa libre y notas.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card">
+            <div class="figure-media">
+              <img src="docs/wireframes/03_client.svg" alt="Wireframe de la vista pública del cliente">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Wireframe 03 · Vista de Consulta del Comensal</strong>
+              <span>Interfaz limpia enfocada en disponibilidad real sin exponer datos privados de otros comensales.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card">
+            <div class="figure-media">
+              <img src="docs/wireframes/04_no_availability.svg" alt="Wireframe de escenario sin disponibilidad / conflicto">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Wireframe 04 · Manejo de Conflicto Horario</strong>
+              <span>Retroalimentación preventiva cuando no hay mesas libres, guiando al usuario hacia turnos alternativos sin frustración.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card">
+            <div class="figure-media">
+              <img src="docs/wireframes/05_confirm.svg" alt="Wireframe de confirmación de reserva">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Wireframe 05 · Confirmación de Reserva</strong>
+              <span>Validación visual inmediata de la mesa asignada y actualización instantánea de la agenda del día.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card">
+            <div class="figure-media mobile-frame">
+              <img src="docs/wireframes/08_mobile.svg" alt="Wireframe adaptativo móvil 390px">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Wireframe 06 · Diseño Adaptativo Móvil (390 px)</strong>
+              <span>Apilamiento vertical mobile-first, CTA principal a ancho completo y controles táctiles accesibles.</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 5. PROTOTIPOS INTERACTIVOS EN FIGMA -->
+      <section id="figma">
+        <h2><span class="sec-num">05</span> Prototipos Interactivos en Figma</h2>
+        <p>
+          El prototipo interactivo de alta fidelidad en <strong>Figma</strong> consolida el sistema de diseño de <strong>Saqsaykuy</strong> mediante <em>Auto Layout</em>, componentes reutilizables, tokens de color/tipografía y transiciones <code>Dissolve</code> de <code>180 ms</code> que simulan tanto el recorrido público (Inicio → La Carta → Reserva → Pasarela Yape → Ticket) como la operación del administrador.
+        </p>
+
+        <div class="links-row">
+          <a href="https://www.figma.com/proto/OExAPJwmFr7U8B4dmmgnSu/Restaurante-Saqsaykuy--Copia-?node-id=2-5628&p=f&t=IucK4tv7zTe8BvrO-1&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=2%3A5628&show-proto-sidebar=1" target="_blank" rel="noopener" class="btn btn-wine">
+            🚀 Abrir Prototipo Interactivo en Figma ↗
+          </a>
+          <button type="button" class="btn btn-outline-blue no-print" onclick="toggleFigmaEmbed()">
+            🖥️ Mostrar / Ocultar Visor Interactivo Embebido
+          </button>
+        </div>
+
+        <!-- VISOR EMBEBIDO DE FIGMA (ONLINE) -->
+        <div id="figmaEmbedWrap" class="figma-embed-wrap no-print">
+          <iframe
+            id="figmaIframe"
+            title="Prototipo Interactivo Restaurante Saqsaykuy en Figma"
+            allowfullscreen
+            loading="lazy"
+          ></iframe>
+        </div>
+
+        <h3>5.1 Sistema de Diseño y Tokens Visuales (Fidelidad 1:1 Figma → React)</h3>
+        <div class="swatch-grid">
+          <div class="swatch-card">
+            <div class="swatch-color" style="background: #401824;"></div>
+            <div class="swatch-info">
+              <strong>Vino Burdeos</strong>
+              <code>#401824</code> · Marca, hero, sidebar y mesas ocupadas
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-color" style="background: #d97706;"></div>
+            <div class="swatch-info">
+              <strong>Dorado Maíz</strong>
+              <code>#d97706</code> · Acentos, horas pico y estado próxima
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-color" style="background: #faf7f2; border-bottom: 1px solid #e7dfd5;"></div>
+            <div class="swatch-info">
+              <strong>Blanco Hueso</strong>
+              <code>#faf7f2</code> · Fondo orgánico de baja fatiga visual
+            </div>
+          </div>
+          <div class="swatch-card">
+            <div class="swatch-color" style="background: #16a34a;"></div>
+            <div class="swatch-info">
+              <strong>Verde Salvia</strong>
+              <code>#16a34a</code> · Mesas libres, stock y pago exitoso
+            </div>
+          </div>
+        </div>
+
+        <h3>5.2 Flujos Prototipados e Imágenes del Prototipo</h3>
+        <p>
+          A continuación se documentan los 3 flujos navegables principales del prototipo de Figma. Si deseas incrustar capturas exportadas directamente desde tu lienzo de Figma antes de imprimir el PDF, utiliza los botones de carga rápida debajo de cada tarjeta (también puedes abrir el enlace interactivo superior):
+        </p>
+
+        <div class="figma-slot-grid">
+          <div class="figma-slot" id="slot-figma-1">
+            <img class="slot-preview" alt="Captura del prototipo Figma: Portal Público y Carta">
+            <div class="slot-placeholder">
+              <strong>Flujo 1 · Portal Público y Carta</strong>
+              Inicio (Hero Split + Historia + Ambientes) → La Carta → Filtros por categoría (Criollos, Bebidas, Postres).
+              <div style="margin-top: 8px; font-size: 11.5px; color: #b45309;">Transición: Dissolve 180 ms · Playfair + Inter</div>
+            </div>
+            <div class="slot-footer">
+              <strong>Prototipo Figma · Flujo Comensal</strong>
+              <label class="slot-upload-btn no-print">
+                📷 Cargar PNG de Figma
+                <input type="file" accept="image/*" hidden onchange="loadSlotImage(this, 'slot-figma-1')">
+              </label>
+            </div>
+          </div>
+
+          <div class="figma-slot" id="slot-figma-2">
+            <img class="slot-preview" alt="Captura del prototipo Figma: Reserva, Yape y Ticket">
+            <div class="slot-placeholder">
+              <strong>Flujo 2 · Reserva, Pasarela y Ticket</strong>
+              CTA Reservar mesa → Validación de horario/mesa → Checkout de garantía (Yape QR / Tarjeta) → Ticket Digital.
+              <div style="margin-top: 8px; font-size: 11.5px; color: #b45309;">Simulación de depósito deducible S/ 50.00</div>
+            </div>
+            <div class="slot-footer">
+              <strong>Prototipo Figma · Flujo Checkout</strong>
+              <label class="slot-upload-btn no-print">
+                📷 Cargar PNG de Figma
+                <input type="file" accept="image/*" hidden onchange="loadSlotImage(this, 'slot-figma-2')">
+              </label>
+            </div>
+          </div>
+
+          <div class="figma-slot" id="slot-figma-3">
+            <img class="slot-preview" alt="Captura del prototipo Figma: Panel Administrativo">
+            <div class="slot-placeholder">
+              <strong>Flujo 3 · Panel Backoffice y Mesas</strong>
+              Login Admin → Resumen con KPIs y gráfico semanal → Gestión de carta → Plano arquitectónico → Reportes.
+              <div style="margin-top: 8px; font-size: 11.5px; color: #b45309;">Sidebar burdeos + tarjetas de estado en vivo</div>
+            </div>
+            <div class="slot-footer">
+              <strong>Prototipo Figma · Flujo Backoffice</strong>
+              <label class="slot-upload-btn no-print">
+                📷 Cargar PNG de Figma
+                <input type="file" accept="image/*" hidden onchange="loadSlotImage(this, 'slot-figma-3')">
+              </label>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. PRESENTACIÓN DE LA APLICACIÓN CON REACT -->
+      <section id="react-app">
+        <h2><span class="sec-num">06</span> Presentación de la Aplicación con React</h2>
+
+        <h3>6.1 Usabilidad y Experiencia del Usuario (UX)</h3>
+        <p>
+          La usabilidad fue evaluada bajo heurísticas de <strong>Nielsen</strong> e <strong>ISO 9241-11</strong> con 3 perfiles representativos (<em>Mario Salazar</em> — Administrador, <em>Andrea Chumpitaz</em> — Hostess, <em>Rodrigo Carrillo</em> — Comensal) ejecutando 5 tareas críticas (T1 crear reserva, T2 resolver conflicto, T3 reprogramar en límite contiguo, T4 cancelación lógica y T5 reserva móvil a <code>390 px</code>):
+        </p>
+
+        <div class="grid-4">
+          <div class="kpi-tile">
+            <strong>100%</strong>
+            <span>Éxito sin asistencia (15/15)</span>
+          </div>
+          <div class="kpi-tile">
+            <strong>92.5 / 100</strong>
+            <span>SUS Score (Grado A+)</span>
+          </div>
+          <div class="kpi-tile">
+            <strong>4.87 / 5.0</strong>
+            <span>Facilidad media percibida</span>
+          </div>
+          <div class="kpi-tile">
+            <strong>26 s / 31 s</strong>
+            <span>Reserva Desktop / Móvil</span>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 24%;">Hallazgo en Ciclo 1</th>
+                <th style="width: 38%;">Mejora Iterativa Implementada en React</th>
+                <th>Impacto Medido en Ciclo 2</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Incertidumbre de desocupación</strong></td>
+                <td>Cálculo automático de hora de salida (<code>endTime(time, duration)</code>) visible en formulario y tarjetas de mesa.</td>
+                <td>Reducción del 62% en tiempo de resolución de conflictos (18 s).</td>
+              </tr>
+              <tr>
+                <td><strong>Poca claridad espacial</strong></td>
+                <td>Creación del <strong>Plano Arquitectónico de Mesas</strong> con formas físicas reales (redonda, cuadrada, rectangular) y código cromático + texto.</td>
+                <td>Asignación directa en 1 clic sobre la mesa libre deseada.</td>
+              </tr>
+              <tr>
+                <td><strong>Saturación imprevista</strong></td>
+                <td>Alertas automáticas de <strong>Turno de Alta Demanda</strong> y <strong>Día Feriado Nacional</strong> (vía API Nager.Date).</td>
+                <td>Comensales y recepción anticipan horarios de mayor afluencia.</td>
+              </tr>
+              <tr>
+                <td><strong>Accesibilidad y ergonomía</strong></td>
+                <td>Contraste &gt;4.5:1, atributos <code>role="dialog"</code>/<code>aria-modal</code>, cierre con <code>Escape</code> y controles táctiles ≥44 px.</td>
+                <td>Reserva móvil completada en 31 s con 0 errores.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>6.2 Interacciones Avanzadas Desarrolladas</h3>
+        <div class="grid-2">
+          <div class="card">
+            <h4>Plano Arquitectónico Dinámico de Mesas</h4>
+            <p>Representa fielmente mesas redondas (M1, M2), cuadradas (M3, M4) y rectangulares (M5, M6) con sillas que cambian de color en vivo según estado: <strong>Disponible</strong> (verde), <strong>Próxima &lt;45m</strong> (ámbar) y <strong>Ocupada</strong> (vino). Clic directo para asignar, ver recibo, editar o liberar.</p>
+          </div>
+          <div class="card gold">
+            <h4>Selector de Turnos ("Viaje en el Tiempo") y Salones</h4>
+            <p>Pastillas rápidas (<code>13:00</code> a <code>22:00</code>) y selector horario cada 15 min recalculan al instante el aforo en vivo; permite alternar entre <strong>Plano por Salones</strong> (Salón Principal, Terraza Barranco, Privado Cava) y <strong>Cuadrícula</strong>.</p>
+          </div>
+          <div class="card green">
+            <h4>Alertas en Vivo de Feriados del Perú (Axios)</h4>
+            <p><code>HolidayNoticeCard</code> muestra los próximos feriados nacionales de alta demanda en el Resumen, agrega chips de acceso rápido en <code>InteractiveCalendar</code> (ej. <em>Inmaculada Concepción</em>) y alerta al comensal dentro de <code>ReservationModal</code>.</p>
+          </div>
+          <div class="card blue">
+            <h4>Pasarela, Cancelación por Código y Carta en Vivo</h4>
+            <p>Checkout con <strong>Yape/Plin QR</strong>, <strong>Visa/Mastercard</strong> y <strong>Pago en Local</strong> que emite <strong>Ticket Digital PDF</strong>; <strong>autoservicio de cancelación por número de reserva</strong> (<code>CancelReservationModal</code>); búsqueda <em>debounced</em> con <code>★ Coincide</code>; y editor lateral de carta en tiempo real.</p>
+          </div>
+        </div>
+
+        <h3>6.3 Soluciones Técnicas Implementadas</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 24%;">Pilar de Ingeniería</th>
+                <th>Solución Implementada</th>
+                <th style="width: 26%;">Archivos Clave</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Context API (3 Contextos)</strong></td>
+                <td>Separación en <code>AuthContext</code>, <code>ModalContext</code> y <code>UIContext</code> con <code>useMemo</code>, <code>useCallback</code> y <code>useSyncExternalStore</code> para leer <code>sessionStorage</code> sin errores de hidratación SSR.</td>
+                <td><code>src/context/AppContext.jsx</code></td>
+              </tr>
+              <tr>
+                <td><strong>Redux Toolkit + Reselect</strong></td>
+                <td>3 slices (<code>reservations</code>, <code>menu</code>, <code>externalApi</code>), thunks asíncronos y <strong>8 selectores memoizados</strong> (<code>createSelector</code>) con estabilidad referencial verificada por pruebas unitarias.</td>
+                <td><code>src/store/index.js</code><br><code>src/store/*Slice.js</code></td>
+              </tr>
+              <tr>
+                <td><strong>Fetch API + Axios Avanzado</strong></td>
+                <td><strong>Fetch API</strong> nativa para <code>/api/reservations</code> con timeout de 8 s y manejo de códigos <code>409/400/503</code>. <strong>Axios</strong> hacia <code>date.nager.at/api/v3</code> con interceptores de latencia, <strong>Retry automático (2 intentos)</strong>, cancelación por <code>AbortController</code> y respaldo local offline.</td>
+                <td><code>src/services/reservationsApi.js</code><br><code>src/services/externalApi.js</code></td>
+              </tr>
+              <tr>
+                <td><strong>Triple Barrera Anti-Overbooking</strong></td>
+                <td>1) Filtro en UI (<code>available</code>). 2) Revalidación en API REST. 3) <strong>Triggers SQL atómicos</strong> <code>BEFORE INSERT/UPDATE</code> en SQLite/D1 y MySQL + bloqueo optimista por campo <code>version</code> (HTTP <code>409 Conflict</code>).</td>
+                <td><code>src/reservations.mjs</code><br><code>app/api/reservations/route.ts</code><br><code>xampp/database/saqsaykuy_mysql.sql</code></td>
+              </tr>
+              <tr>
+                <td><strong>Optimización de Rendimiento</strong></td>
+                <td><strong>Code Splitting</strong> con <code>React.lazy</code> + <code>Suspense</code> (<code>AdminLayout</code> 39.1 KB, <code>CancelReservationModal</code> 5.7 KB, <code>PaymentCheckoutModal</code> 5.1 KB, <code>TicketModal</code> 2.9 KB, <code>MenuPage</code> 2.5 KB), <code>React.memo</code> en 6 componentes y custom hook <code>useDebounce</code> (200 ms).</td>
+                <td><code>src/App.jsx</code><br><code>src/hooks/useDebounce.js</code></td>
+              </tr>
+              <tr>
+                <td><strong>Calidad y Zona Horaria</strong></td>
+                <td>Zona horaria oficial forzada a <code>America/Lima</code> (UTC-5). Suite automatizada con <strong>29/29 pruebas aprobadas</strong> en ~340 ms y <strong>0 errores ESLint</strong>.</td>
+                <td><code>tests/*.test.mjs</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- 7. CONFIGURACIÓN DEL ENTORNO DE DESARROLLO CON REACT -->
+      <section id="entorno">
+        <h2><span class="sec-num">07</span> Configuración del Entorno de Desarrollo con React</h2>
+
+        <div class="callout green">
+          <strong>Enlace Oficial al Repositorio en GitHub:</strong>
+          <a href="https://github.com/ariek1996-sys/saqsaykuy" target="_blank" rel="noopener" style="color: #15803d; font-weight: 700;">https://github.com/ariek1996-sys/saqsaykuy ↗</a><br>
+          <strong>Stack Verificado:</strong> React <code>19.2.6</code> · Next.js <code>16.3.4</code> · Vite <code>8.0.13</code> / Vinext · Redux Toolkit <code>2.15.0</code> · Axios <code>1.21.1</code> · Node.js <code>&gt;=22.13.0</code> · pnpm <code>11.25.0</code><br>
+          <strong>Credenciales Demo de Administrador:</strong> Usuario: <code>admin</code> &nbsp;|&nbsp; Contraseña: <code>admin123</code>
+        </div>
+
+        <h3>7.1 Instalación, Verificación y Arranque Local</h3>
+        <pre><code># 1. Clonar el repositorio oficial
+git clone https://github.com/ariek1996-sys/saqsaykuy.git
+cd saqsaykuy
+
+# 2. Instalar dependencias del proyecto
+pnpm install
+
+# 3. Ejecutar la suite completa de 29 pruebas unitarias e integración (SQL, Reglas, Código Reserva, Fetch, Axios, Redux)
+pnpm test
+# Resultado: tests 29 | pass 29 | fail 0 (~340 ms)
+
+# 4. Verificar reglas de código con ESLint (0 errores)
+pnpm lint
+
+# 5. Iniciar servidor de desarrollo React
+pnpm dev</code></pre>
+
+        <h3>7.2 Despliegue Dual: Nube (Render) y Servidor Local (XAMPP Apache + PHP + MySQL)</h3>
+        <div class="grid-2">
+          <div class="card">
+            <h4>Render Cloud (<code>render.yaml</code>)</h4>
+            <p>Servicio Web Node.js 22 con <code>pnpm build</code> y <code>pnpm start</code>. Emplea el API Route de Next/Vinext conectado a SQLite nativo (<code>node:sqlite</code>) o Cloudflare D1 con triggers automáticos.</p>
+          </div>
+          <div class="card gold">
+            <h4>XAMPP Local (Apache + PHP 8 + MySQL)</h4>
+            <p>Ejecutar <code>pnpm deploy:xampp</code> compila el SPA en <code>dist-xampp/</code>, publica en <code>C:\xampp\htdocs\saqsaykuy</code> e importa <code>saqsaykuy_mysql.sql</code> (base <code>saqsaykuy_db</code> con triggers MySQL). Acceso: <code>http://localhost/saqsaykuy/</code>.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. PANTALLAZOS DEL PROYECTO CONSTRUIDO EN REACT -->
+      <section id="pantallazos">
+        <h2><span class="sec-num">08</span> Pantallazos del Proyecto Construido en React</h2>
+        <p>
+          Evidencia visual real capturada directamente desde la aplicación React <strong>Saqsaykuy</strong> en ejecución, abarcando el portal del comensal, el proceso completo de reserva con pasarela y ticket, la vista adaptativa móvil y los cuatro módulos del panel administrativo.
+        </p>
+
+        <h3>8.1 Portal Público del Comensal y Flujo de Reserva</h3>
+        <div class="gallery-2">
+          <figure class="figure-card">
+            <div class="figure-media">
+              <img src="docs/capturas/01_inicio_publico.png" alt="Pantalla principal pública de Restaurante Saqsaykuy">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Captura 01 · Portada Principal (HomePage)</strong>
+              <span>Navegación superior con acceso a Carta, Inicio de sesión y Reservar mesa; Hero dividido en vino burdeos y fotografía gastronómica.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card">
+            <div class="figure-media">
+              <img src="docs/capturas/02_carta_publica.png" alt="Carta gastronómica de Restaurante Saqsaykuy">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Captura 02 · Nuestra Carta (MenuPage con React.lazy)</strong>
+              <span>Filtros por categoría (Platos criollos, Bebidas, Postres), tarjetas con precios en Soles y CTA directo a reserva.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card">
+            <div class="figure-media">
+              <img src="docs/capturas/03_modal_reserva.png" alt="Modal de reserva de mesa con alerta de alta demanda">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Captura 03 · Modal de Reserva (ReservationModal)</strong>
+              <span>Aviso automático de Turno de Alta Demanda, cálculo de hora de salida (21:30) y listado filtrado de mesas disponibles sin cruces.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card">
+            <div class="figure-media">
+              <img src="docs/capturas/04_pasarela_pago.png" alt="Pasarela de pago de garantía con Yape, Tarjeta y Local">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Captura 04 · Pasarela de Garantía (PaymentCheckoutModal)</strong>
+              <span>Resumen transparente, depósito deducible de S/ 50.00 y soporte para Yape/Plin con QR, Tarjeta Visa/Mastercard o Pago en Local.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card">
+            <div class="figure-media">
+              <img src="docs/capturas/05_ticket_digital.png" alt="Ticket digital de confirmación de reserva">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Captura 05 · Ticket Digital Imprimible (TicketModal)</strong>
+              <span>Código alfanumérico único con botón Copiar, garantía validada, política de tolerancia y exportación PDF.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card">
+            <div class="figure-media">
+              <img src="docs/capturas/11_cancelar_reserva_cliente.png" alt="Cancelación de reserva con número de reserva para el cliente">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Captura 06 · Cancelación por Número de Reserva (CancelReservationModal)</strong>
+              <span>Autoservicio del cliente: ingresa el código de su ticket (#SAQE9JMB), verifica sus datos y cancela liberando la mesa en tiempo real.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card full-span">
+            <div class="figure-media mobile-frame">
+              <img src="docs/capturas/10_vista_movil.png" alt="Vista adaptativa móvil 390x844 de Saqsaykuy">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Captura 07 · Vista Adaptativa Móvil (390 × 844 px)</strong>
+              <span>Interfaz responsiva mobile-first con botones táctiles accesibles y acceso directo para cancelar con número de reserva.</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <h3>8.2 Panel de Administración (Backoffice Operativo y Analítico)</h3>
+        <div class="gallery-2">
+          <figure class="figure-card full-span">
+            <div class="figure-media">
+              <img src="docs/capturas/06_admin_resumen.png" alt="Panel administrativo Resumen Ejecutivo con Feriados del Perú vía Axios">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Captura 08 · Resumen Ejecutivo y Feriados del Perú (AdminResumenTab + HolidayNoticeCard)</strong>
+              <span>4 tarjetas KPI en vivo, barra de próximos feriados nacionales consumida desde Nager.Date vía Axios (Inmaculada Concepción, Batalla de Ayacucho, Navidad), ventas semanales, favoritos de hoy y alerta de Picarones agotados.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card full-span">
+            <div class="figure-media">
+              <img src="docs/capturas/07_admin_carta.png" alt="Panel administrativo Gestión de Carta con editor lateral">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Captura 09 · Gestión de Carta en Tiempo Real (AdminCartaTab)</strong>
+              <span>Indicadores de inventario (9 productos · 8 disponibles · 1 agotado), búsqueda optimizada con debounce, filtros de categoría/estado y panel lateral para editar detalles o foto con reflejo inmediato en el sitio público.</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card full-span">
+            <div class="figure-media">
+              <img src="docs/capturas/08_admin_reservas_plano.png" alt="Agenda de reservas y plano arquitectónico de mesas por salones">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Captura 10 · Agenda de Reservas y Plano Arquitectónico de Mesas (AdminReservasTab + TableCard)</strong>
+              <span>Calendario con acceso rápido al próximo feriado peruano, selector horario (20:00), métricas de aforo en vivo (10/26 personas) y mesas con formas reales mostrando simultáneamente los 3 estados: Disponible (verde), Próxima (ámbar) y Ocupada (vino).</span>
+            </figcaption>
+          </figure>
+
+          <figure class="figure-card full-span">
+            <div class="figure-media">
+              <img src="docs/capturas/09_admin_reportes.png" alt="Módulo de reportes y analítica del restaurante">
+            </div>
+            <figcaption class="figure-caption">
+              <strong>Captura 11 · Reportes y Analítica del Restaurante (AdminReportesTab)</strong>
+              <span>Selector de periodo (Hoy / Esta semana / Este mes), ventas y tendencia, control de aforo por franja horaria (13:00 a 22:00), ticket promedio S/ 58.00, distribución de canales de pago, auditoría Anti No-Show (0%) y exportación PDF.</span>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- 9. EXPLICACIÓN DEL CÓDIGO EN EXPOSICIÓN -->
+      <section id="exposicion">
+        <h2><span class="sec-num">09</span> Explicación del Código en Exposición</h2>
+        <p>
+          Guía estructurada para la sustentación oral de <strong>10 minutos</strong> ante el docente, integrando demostración en vivo, recorrido por los archivos clave del repositorio y defensa de decisiones técnicas.
+        </p>
+
+        <h3>9.1 Cronograma de Sustentación por Integrante</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 16%;">Bloque</th>
+                <th style="width: 22%;">Responsable</th>
+                <th>Contenido a Demostrar en Vivo</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>00:00 – 02:30</strong></td>
+                <td>Integrante 2 (UI/UX)</td>
+                <td>Retos del restaurante, presentación de los <strong>4 reportes gerenciales</strong>, wireframes y recorrido del <strong>prototipo interactivo en Figma</strong> destacando fidelidad 1:1.</td>
+              </tr>
+              <tr>
+                <td><strong>02:30 – 06:30</strong></td>
+                <td>Integrante 1 (Tech Lead)</td>
+                <td>Demo en vivo: reserva pública con Yape y Ticket PDF; ingreso <code>admin/admin123</code>; recorrido por <strong>Resumen (Feriados Axios)</strong>, <strong>Carta</strong>, <strong>Plano de Mesas</strong> y <strong>Reportes</strong>. Explicación de los 4 fragmentos clave de código.</td>
+              </tr>
+              <tr>
+                <td><strong>06:30 – 09:00</strong></td>
+                <td>Integrante 3 (QA)</td>
+                <td>Ejecución en terminal de <code>pnpm test</code> (<strong>29/29 pruebas en ~340 ms</strong>) y <code>pnpm lint</code> (0 errores); exposición del protocolo de usabilidad (<strong>SUS 92.5/100</strong>) y despliegue dual (XAMPP / Render).</td>
+              </tr>
+              <tr>
+                <td><strong>09:00 – 10:00</strong></td>
+                <td>Todo el equipo</td>
+                <td>Ronda de preguntas del jurado con respaldo técnico.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <h3>9.2 Bloques de Código Clave para Explicar en Pantalla</h3>
+
+        <p><strong>A. Code Splitting (<code>React.lazy</code>) y cancelación de efectos con <code>AbortController</code> (<code>src/App.jsx</code>):</strong></p>
+        <pre><code>const MenuPage = lazy(() =&gt; import('./components/public/MenuPage.jsx'));
+const AdminLayout = lazy(() =&gt; import('./components/admin/AdminLayout.jsx'));
+const PaymentCheckoutModal = lazy(() =&gt; import('./components/modals/PaymentCheckoutModal.jsx'));
+const TicketModal = lazy(() =&gt; import('./components/modals/TicketModal.jsx'));
+
+useEffect(() =&gt; {
+  const req = dispatch(loadPeruHolidays({ year: selectedYear }));
+  return () =&gt; req.abort(); // Evita race conditions al cambiar rápido de año
+}, [dispatch, selectedYear]);</code></pre>
+
+        <p><strong>B. Selectores memoizados con Redux Toolkit + Reselect (<code>src/store/reservationsSlice.js</code>):</strong></p>
+        <pre><code>export const selectFloorCapacityMetrics = createSelector(
+  [selectAllReservations, selectSelectedDate, selectTableTime],
+  (items, date, tableTime) =&gt; {
+    const occTables = TABLES.filter((t) =&gt; getTableStatus(items, t.id, date, tableTime).status === 'occupied');
+    const upcTables = TABLES.filter((t) =&gt; getTableStatus(items, t.id, date, tableTime).status === 'upcoming');
+    const occSeats = occTables.reduce((acc, t) =&gt; acc + t.seats, 0);
+    const totalSeats = TABLES.reduce((acc, t) =&gt; acc + t.seats, 0);
+    return { occCount: occTables.length, upcCount: upcTables.length, freeCount: TABLES.length - occTables.length,
+             occSeats, totalSeats, pct: totalSeats &gt; 0 ? Math.round((occSeats / totalSeats) * 100) : 0 };
+  }
+);</code></pre>
+
+        <p><strong>C. Axios con reintentos automáticos y respeto a cancelación (<code>src/services/externalApi.js</code>):</strong></p>
+        <pre><code>if (axios.isCancel(error) || error?.code === 'ERR_CANCELED') {
+  return Promise.reject(Object.assign(new Error('Solicitud cancelada'), { isCanceled: true }));
+}
+if (config &amp;&amp; isRetryable &amp;&amp; (config.__retryCount = (config.__retryCount || 0) + 1) &lt;= maxRetries) {
+  await new Promise((r) =&gt; setTimeout(r, retryDelayMs * config.__retryCount));
+  return instance(config); // Reintenta hasta 2 veces ante 5xx/red; fallback local si no hay conexión
+}</code></pre>
+
+        <p><strong>D. Fórmula matemática anti-solapamientos y Triggers SQL (<code>src/reservations.mjs</code> + <code>route.ts</code> / MySQL):</strong></p>
+        <pre><code>export function overlaps(a, b) {
+  return (
+    a.date === b.date &amp;&amp; Number(a.table) === Number(b.table) &amp;&amp;
+    a.status !== 'cancelled' &amp;&amp; b.status !== 'cancelled' &amp;&amp;
+    minutes(a.time) &lt; minutes(b.time) + Number(b.duration) &amp;&amp;
+    minutes(b.time) &lt; minutes(a.time) + Number(a.duration)
+  );
+}
+// Replicada en BEFORE INSERT / BEFORE UPDATE + WHERE id=? AND version=? -&gt; HTTP 409 Conflict</code></pre>
+
+        <h3>9.3 Banco de Preguntas Frecuentes del Jurado</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 34%;">Pregunta Frecuente</th>
+                <th>Respuesta Técnica Recomendada</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>¿Por qué combinar Context API y Redux Toolkit?</strong></td>
+                <td>Context API resuelve estado ligero transversal (sesión SSR-safe con <code>useSyncExternalStore</code>, navegación y modales) en 3 contextos aislados, mientras Redux Toolkit + Reselect maneja datos de dominio, thunks asíncronos y métricas derivadas sin recálculos innecesarios.</td>
+              </tr>
+              <tr>
+                <td><strong>¿Qué pasa si dos clientes reservan la misma mesa al mismo milisegundo?</strong></td>
+                <td>Los triggers SQL atómicos (<code>reservations_no_overlap_insert</code>) evalúan la intersección dentro de la base de datos: la primera transacción confirma (<code>201</code>) y la segunda recibe <code>409 Conflict</code> con mensaje claro al usuario.</td>
+              </tr>
+              <tr>
+                <td><strong>¿Cómo garantizan que el sistema siga operando sin conexión a la API de feriados?</strong></td>
+                <td>Tras agotar los 2 reintentos automáticos de Axios con <em>backoff</em>, <code>getPeruHolidays</code> activa <code>buildFallbackPeruHolidays(year)</code> con el calendario oficial peruano de respaldo, manteniendo las alertas operativas sin bloquear la interfaz.</td>
+              </tr>
+              <tr>
+                <td><strong>¿Por qué forzar la zona horaria <code>America/Lima</code>?</strong></td>
+                <td>Porque garantiza coherencia absoluta de fechas, turnos y límites de reserva sin importar si el navegador del cliente o el servidor en la nube (Render) se encuentran en otro huso horario.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+    </main>
+
+    <footer class="doc-footer">
+      <span><strong>Restaurante Saqsaykuy</strong> · Informe Técnico de Examen Final (IDAT)</span>
+      <span>GitHub: github.com/ariek1996-sys/saqsaykuy · 29/29 Pruebas Aprobadas</span>
+    </footer>
+  </div>
+
+  <script>
+    const FIGMA_PROTO_URL =
+      'https://www.figma.com/proto/OExAPJwmFr7U8B4dmmgnSu/Restaurante-Saqsaykuy--Copia-?node-id=2-5628&p=f&t=IucK4tv7zTe8BvrO-1&scaling=min-zoom&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=2%3A5628&show-proto-sidebar=1';
+
+    function toggleFigmaEmbed() {
+      const wrap = document.getElementById('figmaEmbedWrap');
+      const iframe = document.getElementById('figmaIframe');
+      const opening = !wrap.classList.contains('open');
+      if (opening && !iframe.src) {
+        iframe.src = 'https://www.figma.com/embed?embed_host=share&url=' + encodeURIComponent(FIGMA_PROTO_URL);
+      }
+      wrap.classList.toggle('open');
+      if (opening) {
+        wrap.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+
+    function loadSlotImage(input, slotId) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const slot = document.getElementById(slotId);
+        const img = slot.querySelector('img.slot-preview');
+        img.src = e.target.result;
+        slot.classList.add('has-image');
+      };
+      reader.readAsDataURL(file);
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+# ==========================================================
+# Configuración Apache (.htaccess) · Restaurante Saqsaykuy
+# ==========================================================
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+
+  # Rutas de API PHP -> MySQL
+  RewriteRule ^api/reservations/?$ api/reservations.php [L,QSA]
+  RewriteRule ^api/health/?$ api/health.php [L,QSA]
+
+  # Si el archivo o directorio físico existe, servirlo directamente
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # SPA Fallback para React
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType text/css "access plus 7 days"
+  ExpiresByType application/javascript "access plus 7 days"
+  ExpiresByType image/svg+xml "access plus 30 days"
+</IfModule>

@@ -8,9 +8,9 @@ import {
   selectAllReservations,
   selectSelectedDate
 } from './store/reservationsSlice.js';
-import { loadExternalServices } from './store/externalApiSlice.js';
-import { AppProvider, useAuth, useUI, useCurrency } from './context/AppContext.jsx';
-import { prettyDate, DEPOSIT_AMOUNT_PEN } from './data/constants.js';
+import { loadPeruHolidays } from './store/externalApiSlice.js';
+import { AppProvider, useAuth, useUI, useModals } from './context/AppContext.jsx';
+import { prettyDate } from './data/constants.js';
 import PublicNavbar from './components/public/PublicNavbar.jsx';
 import HomePage from './components/public/HomePage.jsx';
 import PublicFooter from './components/public/PublicFooter.jsx';
@@ -25,6 +25,7 @@ const MenuPage = lazy(() => import('./components/public/MenuPage.jsx'));
 const AdminLayout = lazy(() => import('./components/admin/AdminLayout.jsx'));
 const PaymentCheckoutModal = lazy(() => import('./components/modals/PaymentCheckoutModal.jsx'));
 const TicketModal = lazy(() => import('./components/modals/TicketModal.jsx'));
+const CancelReservationModal = lazy(() => import('./components/modals/CancelReservationModal.jsx'));
 
 function LoadingFallback({ label = 'Cargando módulo…' }) {
   return (
@@ -39,30 +40,32 @@ function SaqsaykuyShell() {
   const dispatch = useDispatch();
   const rows = useSelector(selectAllReservations);
   const date = useSelector(selectSelectedDate);
+  const selectedYear = Number((date || '').slice(0, 4)) || new Date().getFullYear();
 
   const { isAdmin, loginModalOpen, setLoginModalOpen, login } = useAuth();
-  const { formatPrice } = useCurrency();
+  const { view, publicPage, notice, showNotice, clearNotice } = useUI();
   const {
-    view,
-    publicPage,
     bookingOpen,
+    cancelModalOpen,
     editingRes,
     paymentDraft,
     ticket,
     setTicket,
     closeBooking,
+    closeCancelModal,
     proceedToPayment,
     backToBooking,
-    closePayment,
-    notice,
-    showNotice,
-    clearNotice
-  } = useUI();
+    closePayment
+  } = useModals();
 
-  // 1. Consumo de APIs externas vía Axios + Redux Toolkit al montar la app
+  // 1. Consumo de API Externa de Feriados del Perú (Axios + Retry + Cancelación AbortController)
   useEffect(() => {
-    dispatch(loadExternalServices());
-  }, [dispatch]);
+    const req = dispatch(loadPeruHolidays({ year: selectedYear }));
+    return () => {
+      // Si el usuario cambia de año antes de recibir respuesta, cancela la petición Axios
+      req.abort();
+    };
+  }, [dispatch, selectedYear]);
 
   // 2. Sincronización de agenda interna vía Fetch + Redux Toolkit (sondeo 5s + foco)
   useEffect(() => {
@@ -98,11 +101,11 @@ function SaqsaykuyShell() {
         payment: paymentInfo || {
           method: 'Asignación Directa Admin',
           status: 'Confirmado',
-          amount: formatPrice(DEPOSIT_AMOUNT_PEN)
+          amount: 'S/. 50.00'
         }
       });
     },
-    [dispatch, closeBooking, closePayment, showNotice, setTicket, formatPrice]
+    [dispatch, closeBooking, closePayment, showNotice, setTicket]
   );
 
   return (
@@ -173,6 +176,12 @@ function SaqsaykuyShell() {
           <TicketModal reservation={ticket} onClose={() => setTicket(null)} />
         </Suspense>
       )}
+
+      {cancelModalOpen && (
+        <Suspense fallback={<LoadingFallback label="Cargando gestión de cancelación…" />}>
+          <CancelReservationModal onClose={closeCancelModal} />
+        </Suspense>
+      )}
     </div>
   );
 }
@@ -180,7 +189,7 @@ function SaqsaykuyShell() {
 /**
  * Raíz de la Aplicación:
  * Combina Redux Toolkit (<Provider store={store}>) para estado de dominio y APIs
- * junto a Context API (<AppProvider>) para sesión, moneda, navegación y modales.
+ * junto a Context API (<AppProvider>) para sesión, navegación y modales.
  */
 export default function App() {
   return (

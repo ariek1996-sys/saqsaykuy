@@ -1,12 +1,10 @@
 'use client';
 import React, { useState } from 'react';
 import { TABLES } from '../../reservations.mjs';
-import { prettyDate, DEPOSIT_AMOUNT_PEN } from '../../data/constants.js';
-import { useCurrency } from '../../context/AppContext.jsx';
+import { prettyDate } from '../../data/constants.js';
 import ModalShell from '../ui/ModalShell.jsx';
 
 export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, onClose }) {
-  const { formatPrice } = useCurrency();
   const [method, setMethod] = useState('yape');
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
@@ -17,7 +15,6 @@ export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, 
   const [cardCvv, setCardCvv] = useState('');
 
   const tableObj = TABLES.find((t) => t.id === Number(draft.table));
-  const formattedDeposit = formatPrice(DEPOSIT_AMOUNT_PEN);
 
   function handleProcessPayment(e) {
     e.preventDefault();
@@ -33,7 +30,7 @@ export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, 
               : method === 'tarjeta'
               ? 'Tarjeta Débito/Crédito'
               : 'Pago en Local',
-          amount: formattedDeposit,
+          amount: 'S/. 50.00',
           transactionId: 'SAQ-' + Math.random().toString(36).substring(2, 8).toUpperCase(),
           date: new Date().toLocaleDateString('es-PE')
         });
@@ -72,7 +69,7 @@ export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, 
         <div className="sum-divider" />
         <div className="sum-line total">
           <span>Monto de Garantía:</span>
-          <strong className="amount-gold">{formattedDeposit}</strong>
+          <strong className="amount-gold">S/. 50.00</strong>
         </div>
         <small className="sum-note">
           * Descontado al 100% de tu consumo al momento de pagar tu cuenta en el restaurante.
@@ -197,7 +194,7 @@ export default function PaymentCheckoutModal({ draft, onPaymentSuccess, onBack, 
             ← Volver
           </button>
           <button type="submit" className="btn-pay-submit" disabled={processing}>
-            {processing ? 'Procesando Pago Seguro…' : `Pagar ${formattedDeposit} y Confirmar`}
+            {processing ? 'Procesando Pago Seguro…' : 'Pagar S/. 50.00 y Confirmar'}
           </button>
         </div>
       </form>

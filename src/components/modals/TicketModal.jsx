@@ -1,13 +1,21 @@
 'use client';
-import React from 'react';
-import { TABLES, endTime } from '../../reservations.mjs';
-import { prettyDate, DEPOSIT_AMOUNT_PEN } from '../../data/constants.js';
-import { useCurrency } from '../../context/AppContext.jsx';
+import React, { useState } from 'react';
+import { TABLES, endTime, formatReservationCode } from '../../reservations.mjs';
+import { prettyDate } from '../../data/constants.js';
 import ModalShell from '../ui/ModalShell.jsx';
 
 export default function TicketModal({ reservation, onClose }) {
-  const { formatPrice } = useCurrency();
+  const [copied, setCopied] = useState(false);
   const table = TABLES.find((t) => t.id === Number(reservation.table));
+  const code = formatReservationCode(reservation.id);
+
+  function handleCopyCode() {
+    try {
+      navigator.clipboard?.writeText(code);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  }
 
   return (
     <ModalShell
@@ -27,9 +35,20 @@ export default function TicketModal({ reservation, onClose }) {
       <div className="ticket-paper">
         <div className="ticket-brand">❖ Saqsaykuy</div>
         <p className="ticket-sub">Restaurante Peruano · Lima &amp; Cusco</p>
-        <div className="ticket-code-badge">
-          CONFIRMACIÓN #{reservation.id.slice(0, 8).toUpperCase()}
+        <div className="ticket-code-row">
+          <div className="ticket-code-badge">CONFIRMACIÓN #{code}</div>
+          <button
+            type="button"
+            className="btn-copy-code"
+            onClick={handleCopyCode}
+            title="Copiar número de reserva"
+          >
+            {copied ? '✓ Copiado' : 'Copiar'}
+          </button>
         </div>
+        <small className="ticket-code-help">
+          Conserva este número de reserva para cancelar en línea si lo necesitas.
+        </small>
 
         <div className="dashed-separator" />
 
@@ -61,7 +80,7 @@ export default function TicketModal({ reservation, onClose }) {
           {reservation.payment && (
             <div className="data-row payment-done">
               <span>Garantía de Reserva:</span>
-              <strong>PAGADO ({reservation.payment.amount || formatPrice(DEPOSIT_AMOUNT_PEN)}) ✓</strong>
+              <strong>PAGADO (S/. 50.00) ✓</strong>
             </div>
           )}
           {reservation.notes && (

@@ -11,6 +11,7 @@
 
 # Generated builds and framework state
 /dist/
+/dist-xampp/
 /.next/
 /.vinext/
 /out/

@@ -23,10 +23,9 @@ import {
   selectFilteredAdminProducts
 } from '../src/store/menuSlice.js';
 import {
-  loadExternalServices,
-  selectWeather,
-  selectExchangeRate,
-  selectChefInspiration
+  loadPeruHolidays,
+  selectHolidaysSource,
+  selectHolidayForSelectedDate
 } from '../src/store/externalApiSlice.js';
 
 const sampleRows = [
@@ -158,55 +157,29 @@ test('Redux menuSlice permite crear, editar, alternar stock y filtrar productos'
   assert.equal(filtered[0].name, 'Tacu tacu con mariscos');
 });
 
-test('Redux externalApiSlice integra thunk asíncrono con cliente Axios mockeado', async () => {
+test('Redux externalApiSlice integra thunk loadPeruHolidays (Axios) y detecta feriados en el calendario', async () => {
   const store = createAppStore();
   const mockAxios = {
-    async get(url) {
-      if (url.includes('open-meteo')) {
-        return {
-          durationMs: 42,
-          data: {
-            current: {
-              temperature_2m: 23.4,
-              relative_humidity_2m: 70,
-              weather_code: 0,
-              wind_speed_10m: 9.2,
-              time: '2030-06-15T14:00'
-            }
-          }
-        };
-      }
-      if (url.includes('open.er-api.com')) {
-        return {
-          durationMs: 35,
-          data: {
-            rates: { USD: 0.2667 },
-            time_last_update_utc: 'Sat, 15 Jun 2030 00:00:00 +0000'
-          }
-        };
-      }
+    async get() {
       return {
-        durationMs: 50,
-        data: {
-          meals: [
-            {
-              idMeal: '53000',
-              strMeal: 'Ceviche Limeño',
-              strCategory: 'Seafood',
-              strArea: 'Peruvian',
-              strMealThumb: 'https://example.com/ceviche.jpg'
-            }
-          ]
-        }
+        durationMs: 32,
+        config: { __retryCount: 0 },
+        data: [
+          { date: '2027-07-28', localName: 'Fiestas Patrias', name: 'Independence Day' },
+          { date: '2027-12-25', localName: 'Navidad', name: 'Christmas Day' }
+        ]
       };
     }
   };
 
-  await store.dispatch(loadExternalServices(mockAxios));
-  const state = store.getState();
+  await store.dispatch(loadPeruHolidays({ year: 2027, client: mockAxios }));
+  store.dispatch(setSelectedDate('2027-07-28'));
 
-  assert.equal(selectWeather(state).temperature, 23);
-  assert.equal(selectWeather(state).terraceIdeal, true);
-  assert.equal(selectExchangeRate(state).penPerUsd, 3.75);
-  assert.equal(selectChefInspiration(state).title, 'Ceviche Limeño');
+  const state = store.getState();
+  assert.equal(selectHolidaysSource(state), 'Nager.Date API (Axios)');
+  assert.equal(selectHolidayForSelectedDate(state)?.localName, 'Fiestas Patrias');
+
+  // Fecha normal no es feriado
+  store.dispatch(setSelectedDate('2027-07-15'));
+  assert.equal(selectHolidayForSelectedDate(store.getState()), null);
 });

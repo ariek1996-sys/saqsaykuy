@@ -14,7 +14,7 @@ import {
   IconBell,
   IconDiamondEmblem
 } from '../../admin_icons.jsx';
-import { useAuth, useUI, useCurrency } from '../../context/AppContext.jsx';
+import { useAuth, useUI } from '../../context/AppContext.jsx';
 import AdminResumenTab from './AdminResumenTab.jsx';
 import AdminCartaTab from './AdminCartaTab.jsx';
 import AdminReservasTab from './AdminReservasTab.jsx';
@@ -23,7 +23,6 @@ import AdminReportesTab from './AdminReportesTab.jsx';
 export default function AdminLayout() {
   const { logout } = useAuth();
   const { adminTab, setAdminTab, setView } = useUI();
-  const { currency, toggleCurrency } = useCurrency();
 
   const crumbLabel =
     adminTab === 'resumen'
@@ -142,14 +141,6 @@ export default function AdminLayout() {
           </div>
 
           <div className="topbar-right-status">
-            <button
-              type="button"
-              className="btn-admin-currency-chip"
-              onClick={toggleCurrency}
-              title="Cambiar moneda global (Context API)"
-            >
-              💱 {currency}
-            </button>
             <span className="open-badge">
               <i className="status-dot green" /> Restaurante abierto
             </span>

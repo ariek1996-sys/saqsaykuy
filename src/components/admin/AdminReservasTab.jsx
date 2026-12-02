@@ -17,7 +17,11 @@ import {
   setFloorViewMode,
   cancelReservation
 } from '../../store/reservationsSlice.js';
-import { useUI } from '../../context/AppContext.jsx';
+import {
+  selectHolidayForSelectedDate,
+  selectUpcomingPeruHolidays
+} from '../../store/externalApiSlice.js';
+import { useUI, useModals } from '../../context/AppContext.jsx';
 import { useDebounce } from '../../hooks/useDebounce.js';
 import InteractiveCalendar from './InteractiveCalendar.jsx';
 import TableCard from './TableCard.jsx';
@@ -37,8 +41,11 @@ export default function AdminReservasTab() {
   const activeReservations = useSelector(selectActiveReservationsByDate);
   const filteredReservations = useSelector(selectFilteredReservations);
   const capacity = useSelector(selectFloorCapacityMetrics);
+  const selectedHoliday = useSelector(selectHolidayForSelectedDate);
+  const upcomingHolidays = useSelector(selectUpcomingPeruHolidays);
 
-  const { openNewBooking, openEditBooking, openBookingForTable, setTicket, showNotice } = useUI();
+  const { showNotice } = useUI();
+  const { openNewBooking, openEditBooking, openBookingForTable, setTicket } = useModals();
 
   // Búsqueda optimizada con debounce
   const [localQuery, setLocalQuery] = useState(query);
@@ -115,12 +122,14 @@ export default function AdminReservasTab() {
         </div>
       </div>
 
-      {/* COMPONENTE REUTILIZABLE 1: CALENDARIO INTERACTIVO */}
+      {/* COMPONENTE REUTILIZABLE 1: CALENDARIO INTERACTIVO CON DETECCIÓN DE FERIADOS DEL PERÚ */}
       <InteractiveCalendar
         date={date}
         onDateChange={handleDateChange}
         activeCount={activeReservations.length}
         formattedDate={prettyDate(date)}
+        selectedHoliday={selectedHoliday}
+        nextHoliday={upcomingHolidays[0] || null}
       />
 
       {/* SELECTORES DE TURNO Y ZONA */}
@@ -189,7 +198,7 @@ export default function AdminReservasTab() {
         </div>
       </div>
 
-      {/* MÉTRICAS DE AFORO EN VIVO (SELECTOR MEMOIZADO RESELECT) */}
+      {/* MÉTRICAS DE AFORO EN VIVO */}
       <div className="floor-capacity-strip">
         <div className="capacity-badge free">
           <span className="pulse-dot green" />
@@ -286,7 +295,6 @@ export default function AdminReservasTab() {
           />
         </div>
 
-        {/* COMPONENTE REUTILIZABLE 2: LISTA DE RESERVAS */}
         <ReservationList
           reservations={filteredReservations}
           onTicket={setTicket}

@@ -1,8 +1,14 @@
 'use client';
-import React, { useState, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 import { dateKey, endTime, available, isPeakHour } from '../../reservations.mjs';
-import { INITIAL_RESERVATION, DEPOSIT_AMOUNT_PEN } from '../../data/constants.js';
-import { useCurrency } from '../../context/AppContext.jsx';
+import { INITIAL_RESERVATION } from '../../data/constants.js';
+import { findHolidayByDate } from '../../services/externalApi.js';
+import {
+  selectAllLoadedHolidays,
+  selectHolidaysByYear,
+  loadPeruHolidays
+} from '../../store/externalApiSlice.js';
 import ModalShell from '../ui/ModalShell.jsx';
 
 export default function ReservationModal({
@@ -14,7 +20,10 @@ export default function ReservationModal({
   onDirectAdminSave,
   onClose
 }) {
-  const { formatPrice } = useCurrency();
+  const dispatch = useDispatch();
+  const allHolidays = useSelector(selectAllLoadedHolidays);
+  const holidaysByYear = useSelector(selectHolidaysByYear);
+
   const [draft, setDraft] = useState({
     ...INITIAL_RESERVATION,
     date,
@@ -23,8 +32,21 @@ export default function ReservationModal({
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  const draftYear = Number((draft.date || '').slice(0, 4));
+
+  // Si el usuario elige una fecha de otro año, carga sus feriados vía Axios con cancelación
+  useEffect(() => {
+    if (!draftYear || holidaysByYear[draftYear]) return;
+    const req = dispatch(loadPeruHolidays({ year: draftYear }));
+    return () => req.abort();
+  }, [draftYear, holidaysByYear, dispatch]);
+
   const availableTables = useMemo(() => available(rows, draft), [rows, draft]);
   const isPeak = isPeakHour(draft.time);
+  const holidayMatch = useMemo(
+    () => findHolidayByDate(allHolidays, draft.date),
+    [allHolidays, draft.date]
+  );
 
   const update = useCallback((field, value) => {
     setDraft((prev) => ({
@@ -68,6 +90,12 @@ export default function ReservationModal({
           : 'Selecciona fecha y mesa. En el siguiente paso abonarás el depósito de garantía.'
       }
     >
+      {holidayMatch && (
+        <div className="holiday-modal-alert" role="status">
+          🇵🇪 <strong>Día Feriado · Alta Demanda ({holidayMatch.localName}):</strong> Te recomendamos confirmar tu reserva con anticipación.
+        </div>
+      )}
+
       {isPeak && (
         <div className="peak-alert-badge">
           ★ <strong>Turno de Alta Demanda:</strong> Te sugerimos puntualidad en tu llegada.
@@ -196,7 +224,7 @@ export default function ReservationModal({
               ? 'Guardando…'
               : isAdmin || draft.id
               ? 'Guardar Cambios'
-              : `Continuar al Pago (${formatPrice(DEPOSIT_AMOUNT_PEN)}) →`}
+              : 'Continuar al Pago (S/. 50.00) →'}
           </button>
         </div>
       </form>
