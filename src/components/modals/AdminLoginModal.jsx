@@ -10,16 +10,16 @@ export default function AdminLoginModal({ onLogin, onClose }) {
   const { setPublicPage, showNotice } = useUI();
 
   const [role, setRole] = useState('admin'); // 'cliente' | 'admin'
-  const [user, setUser] = useState('admin');
-  const [pass, setPass] = useState('admin123');
+  const [user, setUser] = useState('');
+  const [pass, setPass] = useState('');
   const [error, setError] = useState('');
 
   function switchRole(nextRole) {
     setRole(nextRole);
     setError('');
     if (nextRole === 'admin') {
-      setUser('admin');
-      setPass('admin123');
+      setUser('');
+      setPass('');
     } else {
       setUser('cliente@saqsaykuy.pe');
       setPass('saqsaykuy2026');
@@ -44,12 +44,9 @@ export default function AdminLoginModal({ onLogin, onClose }) {
       return;
     }
 
-    // Acceso de administración (acepta 'admin' o 'admin@saqsaykuy.pe' con 'admin123')
-    const normalizedAdmin =
-      cleanedUser.toLowerCase() === 'admin@saqsaykuy.pe' ? 'admin' : cleanedUser;
-    const ok = onLogin(normalizedAdmin, pass);
+    const ok = onLogin(cleanedUser, pass);
     if (!ok) {
-      setError('Credenciales incorrectas. Usa admin / admin123 para ingresar al panel.');
+      setError('Usuario o contraseña incorrectos. Verifica tus datos e intenta nuevamente.');
     }
   }
 
@@ -73,9 +70,11 @@ export default function AdminLoginModal({ onLogin, onClose }) {
           <IconX size={18} />
         </button>
 
-        {/* CABECERA BURDEOS EDITORIAL (FIGMA 00 · ACCESO) */}
+        {/* CABECERA BURDEOS EDITORIAL */}
         <div className="figma-login-hero">
-          <span className="figma-demo-eyebrow">MODO DE DEMOSTRACIÓN</span>
+          <span className="figma-demo-eyebrow">
+            {role === 'admin' ? 'ACCESO ADMINISTRATIVO' : 'MODO DE DEMOSTRACIÓN'}
+          </span>
           <h2 className="figma-brand-wordmark">{brandName}</h2>
           <span className="figma-brand-subline">— COCINA PERUANA —</span>
           <p className="figma-brand-tagline">
@@ -117,7 +116,7 @@ export default function AdminLoginModal({ onLogin, onClose }) {
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="figma-login-form">
+          <form onSubmit={handleSubmit} className="figma-login-form" autoComplete="off">
             <div className="figma-field">
               <label htmlFor="figma-login-user">
                 {role === 'admin' ? 'Usuario o correo electrónico' : 'Correo electrónico'}
@@ -126,7 +125,10 @@ export default function AdminLoginModal({ onLogin, onClose }) {
                 id="figma-login-user"
                 type="text"
                 required
-                placeholder={role === 'admin' ? 'admin' : 'cliente@saqsaykuy.pe'}
+                autoComplete="username"
+                placeholder={
+                  role === 'admin' ? 'Ingresa tu usuario o correo' : 'cliente@saqsaykuy.pe'
+                }
                 value={user}
                 onChange={(e) => {
                   setUser(e.target.value);
@@ -142,6 +144,7 @@ export default function AdminLoginModal({ onLogin, onClose }) {
                 id="figma-login-pass"
                 type="password"
                 required
+                autoComplete="current-password"
                 placeholder="••••••••"
                 value={pass}
                 onChange={(e) => {
@@ -161,7 +164,7 @@ export default function AdminLoginModal({ onLogin, onClose }) {
           <div className="figma-login-footnote">
             <p>
               {role === 'admin'
-                ? 'Credenciales demo precargadas: admin / admin123.'
+                ? 'Acceso restringido únicamente a personal autorizado.'
                 : 'Entra con datos precargados. No introduzcas credenciales reales.'}
             </p>
             <span>SABOR QUE NOS ENCUENTRA</span>

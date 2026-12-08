@@ -8,14 +8,35 @@ import {
   updateRestaurantSettings,
   resetRestaurantSettings
 } from '../../store/operationsSlice.js';
-import { useUI } from '../../context/AppContext.jsx';
+import { useAuth, useUI } from '../../context/AppContext.jsx';
 
 export default function AdminConfigTab() {
   const dispatch = useDispatch();
   const settings = useSelector(selectRestaurantSettings);
+  const { changePassword } = useAuth();
   const { showNotice } = useUI();
 
   const [form, setForm] = useState(settings);
+  const [passForm, setPassForm] = useState({
+    currentPassword: '',
+    newPassword: '',
+    confirmPassword: ''
+  });
+  const [passFeedback, setPassFeedback] = useState({ type: '', text: '' });
+
+  function handlePasswordChange(e) {
+    e.preventDefault();
+    const res = changePassword(passForm);
+    if (!res.ok) {
+      setPassFeedback({ type: 'error', text: res.error });
+      return;
+    }
+    setPassForm({ currentPassword: '', newPassword: '', confirmPassword: '' });
+    setPassFeedback({
+      type: 'success',
+      text: 'Contraseña actualizada. Úsala en tu próximo inicio de sesión.'
+    });
+  }
 
   function updateField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -280,6 +301,86 @@ export default function AdminConfigTab() {
           </div>
         </section>
       </form>
+
+      {/* TARJETA 5: SEGURIDAD Y CAMBIO DE CONTRASEÑA ADMINISTRATIVA */}
+      <section className="dashboard-card config-card" style={{ marginTop: 18 }}>
+        <h3>5. Seguridad y Contraseña de Administración</h3>
+        <p className="config-sub">
+          Cambia la contraseña de acceso del equipo administrativo. Se almacena únicamente como hash seguro y nunca se muestra en el inicio de sesión.
+        </p>
+
+        <form onSubmit={handlePasswordChange} className="edit-product-form" autoComplete="off">
+          <div className="two-cols-field">
+            <div className="field-group">
+              <label htmlFor="cfg-cur-pass">Contraseña actual</label>
+              <input
+                id="cfg-cur-pass"
+                type="password"
+                required
+                autoComplete="current-password"
+                placeholder="••••••••"
+                value={passForm.currentPassword}
+                onChange={(e) => {
+                  setPassForm((p) => ({ ...p, currentPassword: e.target.value }));
+                  setPassFeedback({ type: '', text: '' });
+                }}
+              />
+            </div>
+
+            <div className="field-group">
+              <label htmlFor="cfg-new-pass">Nueva contraseña (mín. 8 caracteres)</label>
+              <input
+                id="cfg-new-pass"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                placeholder="••••••••"
+                value={passForm.newPassword}
+                onChange={(e) => {
+                  setPassForm((p) => ({ ...p, newPassword: e.target.value }));
+                  setPassFeedback({ type: '', text: '' });
+                }}
+              />
+            </div>
+          </div>
+
+          <div className="two-cols-field" style={{ alignItems: 'end' }}>
+            <div className="field-group">
+              <label htmlFor="cfg-confirm-pass">Confirmar nueva contraseña</label>
+              <input
+                id="cfg-confirm-pass"
+                type="password"
+                required
+                minLength={8}
+                autoComplete="new-password"
+                placeholder="••••••••"
+                value={passForm.confirmPassword}
+                onChange={(e) => {
+                  setPassForm((p) => ({ ...p, confirmPassword: e.target.value }));
+                  setPassFeedback({ type: '', text: '' });
+                }}
+              />
+            </div>
+
+            <div className="field-group">
+              <button type="submit" className="btn-primary-wine" style={{ width: '100%' }}>
+                Actualizar contraseña
+              </button>
+            </div>
+          </div>
+
+          {passFeedback.text && (
+            <div
+              className={passFeedback.type === 'error' ? 'error-alert' : 'config-info-pill'}
+              role="status"
+            >
+              {passFeedback.type === 'success' ? '✓ ' : ''}
+              {passFeedback.text}
+            </div>
+          )}
+        </form>
+      </section>
 
       <footer className="admin-canvas-footer" style={{ marginTop: 14 }}>
         <span>

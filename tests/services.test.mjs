@@ -13,6 +13,11 @@ import {
   getUpcomingHolidays
 } from '../src/services/externalApi.js';
 import { formatSoles } from '../src/data/constants.js';
+import {
+  ADMIN_CRED_STORAGE_KEY,
+  verifyAdminCredentials,
+  changeAdminPassword
+} from '../src/services/adminAuth.js';
 
 test('Axios (reservationsApi) procesa respuestas GET/POST/PATCH/DELETE y errores 409/red/timeout/cancelación', async () => {
   // 1. Respuesta exitosa GET + reintento automático idempotente tras fallo 503
@@ -219,4 +224,53 @@ test('Axios (getPeruHolidays) aplica calendario peruano de respaldo si agota rei
 test('formatSoles formatea precios correctamente en Soles peruanos', () => {
   assert.equal(formatSoles(48), 'S/ 48.00');
   assert.equal(formatSoles(18.5), 'S/ 18.50');
+});
+
+test('adminAuth valida la nueva contraseña por hash y permite cambiarla desde Configuración', () => {
+  const mem = new Map();
+  const storage = {
+    getItem: (k) => (mem.has(k) ? mem.get(k) : null),
+    setItem: (k, v) => mem.set(k, String(v))
+  };
+
+  // Contraseña anterior desactivada
+  assert.equal(verifyAdminCredentials('admin', 'admin123', storage), false);
+
+  // Nueva contraseña inicial aceptada para usuario o correo administrativo
+  assert.equal(verifyAdminCredentials('admin', 'Saqsaykuy#2026', storage), true);
+  assert.equal(verifyAdminCredentials('admin@saqsaykuy.pe', 'Saqsaykuy#2026', storage), true);
+  assert.equal(verifyAdminCredentials('otro', 'Saqsaykuy#2026', storage), false);
+
+  // Validaciones de cambio de contraseña
+  assert.equal(
+    changeAdminPassword(
+      { currentPassword: 'wrong', newPassword: 'NuevaClave#99', confirmPassword: 'NuevaClave#99' },
+      storage
+    ).ok,
+    false
+  );
+  assert.equal(
+    changeAdminPassword(
+      { currentPassword: 'Saqsaykuy#2026', newPassword: 'corta', confirmPassword: 'corta' },
+      storage
+    ).ok,
+    false
+  );
+  assert.equal(
+    changeAdminPassword(
+      { currentPassword: 'Saqsaykuy#2026', newPassword: 'NuevaClave#99', confirmPassword: 'OtraClave#99' },
+      storage
+    ).ok,
+    false
+  );
+
+  // Cambio válido: guarda solo hash (no texto plano) y reemplaza la contraseña activa
+  const res = changeAdminPassword(
+    { currentPassword: 'Saqsaykuy#2026', newPassword: 'NuevaClave#99', confirmPassword: 'NuevaClave#99' },
+    storage
+  );
+  assert.equal(res.ok, true);
+  assert.notEqual(mem.get(ADMIN_CRED_STORAGE_KEY), 'NuevaClave#99');
+  assert.equal(verifyAdminCredentials('admin', 'Saqsaykuy#2026', storage), false);
+  assert.equal(verifyAdminCredentials('admin', 'NuevaClave#99', storage), true);
 });

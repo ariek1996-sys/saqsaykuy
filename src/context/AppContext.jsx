@@ -10,6 +10,7 @@ import React, {
 } from 'react';
 import { useDispatch } from 'react-redux';
 import { setEditingProduct } from '../store/menuSlice.js';
+import { verifyAdminCredentials, changeAdminPassword } from '../services/adminAuth.js';
 
 // Suscriptor SSR seguro para evitar discrepancias de hidratación con sessionStorage
 const emptySubscribe = () => () => {};
@@ -102,7 +103,7 @@ export function AppProvider({ children }) {
   }, []);
 
   const login = useCallback((user, pass) => {
-    if (user === 'admin' && pass === 'admin123') {
+    if (verifyAdminCredentials(user, pass)) {
       setIsAdminManual(true);
       try {
         sessionStorage.setItem('saqsaykuy_admin', 'true');
@@ -114,6 +115,14 @@ export function AppProvider({ children }) {
       return true;
     }
     return false;
+  }, []);
+
+  const changePassword = useCallback((payload) => {
+    const result = changeAdminPassword(payload);
+    if (result.ok) {
+      setNotice('Contraseña administrativa actualizada correctamente.');
+    }
+    return result;
   }, []);
 
   const logout = useCallback(() => {
@@ -173,9 +182,10 @@ export function AppProvider({ children }) {
       loginModalOpen,
       setLoginModalOpen,
       login,
-      logout
+      logout,
+      changePassword
     }),
-    [isAdmin, loginModalOpen, login, logout]
+    [isAdmin, loginModalOpen, login, logout, changePassword]
   );
 
   const modalValue = useMemo(
