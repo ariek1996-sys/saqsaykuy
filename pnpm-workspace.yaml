@@ -3,4 +3,7 @@ allowBuilds:
   fsevents: true
   sharp: true
   unrs-resolver: true
+  workerd: true
 verifyDepsBeforeRun: false
+overrides:
+  miniflare>sharp: 0.35.4
