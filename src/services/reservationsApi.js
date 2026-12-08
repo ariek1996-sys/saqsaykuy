@@ -1,6 +1,12 @@
+import { createHttpClient } from './httpClient.js';
+
 /**
- * Servicio HTTP con Fetch API nativa para la agenda interna (/api/reservations).
- * Incluye control de timeout mediante AbortController y normalización de errores HTTP.
+ * Servicio HTTP unificado con Axios para la agenda interna (/api/reservations).
+ * Soporta los 3 backends del proyecto (Vinext/D1 en Render, PHP/MySQL en XAMPP y Laravel REST):
+ * - Timeout nativo de Axios (DEFAULT_TIMEOUT_MS = 8000 ms)
+ * - Reintento automático exclusivo para GET idempotentes ante fallos transitorios (red/5xx)
+ * - Mutaciones (POST/PUT/PATCH/DELETE) estrictamente sin reintentos para preservar bloqueo optimista
+ * - Cancelación vía AbortController (`signal`) y normalización global de errores 409/red/timeout
  */
 
 const DEFAULT_TIMEOUT_MS = 8000;
@@ -19,45 +25,114 @@ export function getReservationsEndpoint() {
   return '/api/reservations';
 }
 
-export async function reservationsFetch(method = 'GET', body, { fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT_MS, endpoint = getReservationsEndpoint() } = {}) {
-  if (typeof fetchImpl !== 'function') {
-    throw new Error('Fetch API no disponible en este entorno.');
+function normalizeReservationsError(error) {
+  const code = error?.code;
+  if (
+    code === 'ECONNABORTED' ||
+    code === 'ETIMEDOUT' ||
+    /timeout/i.test(String(error?.message || ''))
+  ) {
+    const timeoutErr = new Error('La solicitud tardó demasiado. Intenta nuevamente.');
+    timeoutErr.code = 'ETIMEDOUT';
+    timeoutErr.status = 0;
+    return timeoutErr;
   }
 
-  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
-  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  if (error?.response) {
+    const status = error.response.status || 0;
+    const rawData = error.response.data;
+    let message = 'No se pudo procesar la reserva.';
 
-  let res;
-  try {
-    res = await fetchImpl(endpoint, {
-      method,
-      cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' },
-      ...(controller ? { signal: controller.signal } : {}),
-      ...(body ? { body: JSON.stringify(body) } : {})
-    });
-  } catch (err) {
-    if (err?.name === 'AbortError') {
-      throw new Error('La solicitud tardó demasiado. Intenta nuevamente.');
+    if (rawData && typeof rawData === 'object') {
+      message = rawData.error || rawData.message || message;
+    } else if (typeof rawData === 'string' && rawData.trim()) {
+      try {
+        const parsed = JSON.parse(rawData);
+        message = parsed?.error || parsed?.message || message;
+      } catch {
+        message = 'Error del servidor';
+      }
     }
-    throw new Error('Sin conexión con el servidor. Comprueba tu red.');
-  } finally {
-    if (timer) clearTimeout(timer);
+
+    const httpErr = new Error(message);
+    httpErr.status = status;
+    httpErr.code = code;
+    httpErr.retries = error?.config?.__retryCount || 0;
+    return httpErr;
   }
 
-  const data = await res.json().catch(() => ({ error: 'Error del servidor' }));
-  if (!res.ok) {
-    const error = new Error(data.error || 'No se pudo procesar la reserva.');
-    error.status = res.status;
-    throw error;
+  const netErr = new Error('Sin conexión con el servidor. Comprueba tu red.');
+  netErr.status = 0;
+  netErr.code = code || 'ERR_NETWORK';
+  netErr.retries = error?.config?.__retryCount || 0;
+  return netErr;
+}
+
+export function createReservationsClient({
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+  maxRetries = 1,
+  retryDelayMs = 200,
+  adapter
+} = {}) {
+  return createHttpClient({
+    timeout: timeoutMs,
+    headers: { Accept: 'application/json' },
+    maxRetries,
+    retryDelayMs,
+    // Reintentar únicamente lecturas GET idempotentes ante errores transitorios (nunca timeouts ni mutaciones)
+    shouldRetry: (error) => {
+      const method = String(error?.config?.method || 'get').toLowerCase();
+      if (method !== 'get') return false;
+      if (error?.code === 'ECONNABORTED' || /timeout/i.test(String(error?.message || ''))) {
+        return false;
+      }
+      const status = error?.response?.status || 0;
+      return !error?.response || status >= 500 || status === 429;
+    },
+    cancelMessage: 'Solicitud de agenda cancelada.',
+    normalizeError: normalizeReservationsError,
+    adapter
+  });
+}
+
+export const reservationsHttpClient = createReservationsClient();
+
+export async function reservationsRequest(
+  method = 'GET',
+  body,
+  {
+    client = reservationsHttpClient,
+    timeoutMs,
+    endpoint = getReservationsEndpoint(),
+    signal
+  } = {}
+) {
+  const normalizedMethod = String(method || 'GET').toUpperCase();
+  const hasBody = body !== undefined && body !== null;
+
+  const response = await client.request({
+    url: endpoint,
+    method: normalizedMethod,
+    ...(typeof timeoutMs === 'number' ? { timeout: timeoutMs } : {}),
+    ...(signal ? { signal } : {}),
+    ...(hasBody
+      ? {
+          data: body,
+          headers: { 'Content-Type': 'application/json' }
+        }
+      : {})
+  });
+
+  if (response.data && typeof response.data === 'object') {
+    return response.data;
   }
-  return data;
+  return { error: 'Error del servidor' };
 }
 
 export const reservationsApi = {
-  list: (opts) => reservationsFetch('GET', undefined, opts),
-  create: (draft, opts) => reservationsFetch('POST', draft, opts),
-  update: (draft, opts) => reservationsFetch('PUT', draft, opts),
-  cancel: (payload, opts) => reservationsFetch('DELETE', payload, opts),
-  toggleTableBlock: (payload, opts) => reservationsFetch('PATCH', payload, opts)
+  list: (opts) => reservationsRequest('GET', undefined, opts),
+  create: (draft, opts) => reservationsRequest('POST', draft, opts),
+  update: (draft, opts) => reservationsRequest('PUT', draft, opts),
+  cancel: (payload, opts) => reservationsRequest('DELETE', payload, opts),
+  toggleTableBlock: (payload, opts) => reservationsRequest('PATCH', payload, opts)
 };

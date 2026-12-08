@@ -3,25 +3,28 @@ import { TABLES, dateKey, getTableStatus } from '../reservations.mjs';
 import { reservationsApi } from '../services/reservationsApi.js';
 
 /**
- * Thunk asíncrono (Fetch API): obtiene la agenda compartida de reservas y mesas bloqueadas
+ * Thunk asíncrono (Axios + AbortController): obtiene la agenda compartida de reservas y mesas bloqueadas
  */
 export const fetchReservations = createAsyncThunk(
   'reservations/fetchAll',
-  async (_, { rejectWithValue }) => {
+  async (_, { signal, rejectWithValue }) => {
     try {
-      const data = await reservationsApi.list();
+      const data = await reservationsApi.list({ signal });
       return {
         rows: data.rows || [],
         blockedTables: Array.isArray(data.blockedTables) ? data.blockedTables : []
       };
     } catch (err) {
+      if (err?.isCanceled || err?.code === 'ERR_CANCELED') {
+        throw err;
+      }
       return rejectWithValue(err.message || 'No se pudo cargar la agenda.');
     }
   }
 );
 
 /**
- * Thunk asíncrono (Fetch API · PATCH): bloquea o desbloquea una mesa desde administración
+ * Thunk asíncrono (Axios · PATCH): bloquea o desbloquea una mesa desde administración
  */
 export const toggleTableBlock = createAsyncThunk(
   'reservations/toggleTableBlock',
@@ -36,7 +39,7 @@ export const toggleTableBlock = createAsyncThunk(
 );
 
 /**
- * Thunk asíncrono (Fetch API): crea o actualiza una reserva y sincroniza la agenda
+ * Thunk asíncrono (Axios): crea o actualiza una reserva y sincroniza la agenda
  */
 export const saveReservation = createAsyncThunk(
   'reservations/save',
@@ -54,7 +57,7 @@ export const saveReservation = createAsyncThunk(
 );
 
 /**
- * Thunk asíncrono (Fetch API): cancela una reserva y libera la mesa
+ * Thunk asíncrono (Axios): cancela una reserva y libera la mesa
  */
 export const cancelReservation = createAsyncThunk(
   'reservations/cancel',
@@ -139,6 +142,9 @@ const reservationsSlice = createSlice({
         state.lastSyncedAt = new Date().toISOString();
       })
       .addCase(fetchReservations.rejected, (state, action) => {
+        if (action.meta?.aborted || action.error?.code === 'ERR_CANCELED') {
+          return;
+        }
         state.status = 'failed';
         state.error = action.payload || action.error?.message || 'Error de sincronización';
       })

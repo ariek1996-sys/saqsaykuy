@@ -67,17 +67,21 @@ function SaqsaykuyShell() {
     };
   }, [dispatch, selectedYear]);
 
-  // 2. Sincronización de agenda interna vía Fetch + Redux Toolkit (sondeo 5s + foco)
+  // 2. Sincronización de agenda interna vía Axios + Redux Toolkit (sondeo 5s + foco + cancelación)
   useEffect(() => {
     let active = true;
+    let inFlight = null;
     const sync = () => {
-      if (active) dispatch(fetchReservations());
+      if (!active) return;
+      inFlight?.abort();
+      inFlight = dispatch(fetchReservations());
     };
     sync();
     const interval = setInterval(sync, 5000);
     window.addEventListener('focus', sync);
     return () => {
       active = false;
+      inFlight?.abort();
       clearInterval(interval);
       window.removeEventListener('focus', sync);
     };

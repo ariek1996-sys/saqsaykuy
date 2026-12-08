@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import axios from 'axios';
-import { reservationsFetch } from '../src/services/reservationsApi.js';
+import {
+  createReservationsClient,
+  reservationsRequest,
+  reservationsApi
+} from '../src/services/reservationsApi.js';
 import {
   createHolidaysClient,
   getPeruHolidays,
@@ -10,56 +14,126 @@ import {
 } from '../src/services/externalApi.js';
 import { formatSoles } from '../src/data/constants.js';
 
-test('Fetch API (reservationsFetch) procesa respuestas exitosas y errores 409/red/timeout', async () => {
-  // 1. Respuesta exitosa GET
-  const okData = await reservationsFetch('GET', undefined, {
-    fetchImpl: async () => ({
-      ok: true,
-      status: 200,
-      json: async () => ({ rows: [{ id: '1', name: 'Diego' }] })
-    })
+test('Axios (reservationsApi) procesa respuestas GET/POST/PATCH/DELETE y errores 409/red/timeout/cancelación', async () => {
+  // 1. Respuesta exitosa GET + reintento automático idempotente tras fallo 503
+  let getAttempts = 0;
+  const getClient = createReservationsClient({
+    maxRetries: 1,
+    retryDelayMs: 0,
+    adapter: async (config) => {
+      getAttempts += 1;
+      if (getAttempts === 1) {
+        const err = new Error('Service Unavailable');
+        err.config = config;
+        err.response = { status: 503, data: { error: 'Agenda ocupada' } };
+        throw err;
+      }
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: { rows: [{ id: '1', name: 'Diego' }], blockedTables: [] }
+      };
+    }
   });
+  const okData = await reservationsApi.list({ client: getClient });
+  assert.equal(getAttempts, 2);
   assert.equal(okData.rows.length, 1);
 
-  // 2. Conflicto HTTP 409 conserva mensaje y código de estado
+  // 2. Conflicto HTTP 409 conserva mensaje y código de estado y NO reintenta mutaciones POST
+  let postAttempts = 0;
+  const postClient = createReservationsClient({
+    maxRetries: 2,
+    retryDelayMs: 0,
+    adapter: async (config) => {
+      postAttempts += 1;
+      const err = new Error('Conflict');
+      err.config = config;
+      err.response = { status: 409, data: { error: 'Esta mesa ya está reservada en ese horario.' } };
+      throw err;
+    }
+  });
   await assert.rejects(
-    () =>
-      reservationsFetch('POST', { name: 'Test' }, {
-        fetchImpl: async () => ({
-          ok: false,
-          status: 409,
-          json: async () => ({ error: 'Esta mesa ya está reservada en ese horario.' })
-        })
-      }),
+    () => reservationsApi.create({ name: 'Test' }, { client: postClient }),
     (err) => err.status === 409 && /reservada/.test(err.message)
   );
+  assert.equal(postAttempts, 1);
 
-  // 3. Fallo de red devuelve mensaje amigable
+  // 3. PATCH (bloqueo de mesa) y DELETE (cancelación) envían cuerpo JSON válido con Content-Type
+  const recorded = [];
+  const mutClient = createReservationsClient({
+    adapter: async (config) => {
+      recorded.push({
+        method: config.method,
+        data: JSON.parse(config.data),
+        contentType: config.headers?.get?.('Content-Type') || config.headers?.['Content-Type']
+      });
+      return {
+        status: 200,
+        statusText: 'OK',
+        headers: {},
+        config,
+        data: { blockedTables: [{ table: 4, reason: 'Mantenimiento' }] }
+      };
+    }
+  });
+  const patchRes = await reservationsApi.toggleTableBlock(
+    { table: 4, blocked: true, reason: 'Mantenimiento' },
+    { client: mutClient }
+  );
+  await reservationsApi.cancel({ id: 'res-1', version: 1 }, { client: mutClient });
+  assert.equal(patchRes.blockedTables[0].table, 4);
+  assert.equal(recorded[0].method, 'patch');
+  assert.equal(recorded[0].data.table, 4);
+  assert.equal(recorded[1].method, 'delete');
+  assert.equal(recorded[1].data.id, 'res-1');
+
+  // 4. Fallo de red devuelve mensaje amigable
+  const offlineClient = createReservationsClient({
+    maxRetries: 0,
+    adapter: async (config) => {
+      const err = new Error('Network Error');
+      err.code = 'ERR_NETWORK';
+      err.config = config;
+      throw err;
+    }
+  });
   await assert.rejects(
-    () =>
-      reservationsFetch('GET', undefined, {
-        fetchImpl: async () => {
-          throw new TypeError('Failed to fetch');
-        }
-      }),
-    /Sin conexión/
+    () => reservationsRequest('GET', undefined, { client: offlineClient }),
+    /Sin conexión con el servidor/
   );
 
-  // 4. Timeout vía AbortController
+  // 5. Timeout nativo de Axios (ECONNABORTED) sin reintentos
+  const timeoutClient = createReservationsClient({
+    maxRetries: 1,
+    adapter: async (config) => {
+      const err = new Error(`timeout of ${config.timeout}ms exceeded`);
+      err.code = 'ECONNABORTED';
+      err.config = config;
+      throw err;
+    }
+  });
   await assert.rejects(
-    () =>
-      reservationsFetch('GET', undefined, {
-        timeoutMs: 15,
-        fetchImpl: (_url, init) =>
-          new Promise((_resolve, reject) => {
-            init.signal.addEventListener('abort', () => {
-              const abortErr = new Error('Aborted');
-              abortErr.name = 'AbortError';
-              reject(abortErr);
-            });
-          })
-      }),
+    () => reservationsRequest('GET', undefined, { client: timeoutClient, timeoutMs: 15 }),
     /tardó demasiado/
+  );
+
+  // 6. Cancelación vía AbortController (ERR_CANCELED) sin reintentos
+  const controller = new AbortController();
+  const abortClient = createReservationsClient({
+    maxRetries: 2,
+    adapter: (config) =>
+      new Promise((_resolve, reject) => {
+        config.signal?.addEventListener('abort', () => {
+          reject(new axios.CanceledError('Canceled', 'ERR_CANCELED', config));
+        });
+        setTimeout(() => controller.abort(), 10);
+      })
+  });
+  await assert.rejects(
+    () => reservationsApi.list({ client: abortClient, signal: controller.signal }),
+    (err) => err.code === 'ERR_CANCELED' || err.isCanceled === true
   );
 });
 

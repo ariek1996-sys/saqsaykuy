@@ -1,8 +1,9 @@
 import axios from 'axios';
+import { createHttpClient } from './httpClient.js';
 
 /**
  * Servicio de Consumo de API Externa con Axios: Feriados Oficiales del Perú (Nager.Date)
- * Aplica opciones avanzadas de Axios:
+ * Reutiliza createHttpClient para aplicar:
  * - Instancia dedicada (baseURL + timeout)
  * - Cancelación de peticiones vía AbortController (`signal`)
  * - Reintentos automáticos (*Retry* con backoff) en el interceptor de respuesta
@@ -12,60 +13,22 @@ import axios from 'axios';
 const NAGER_BASE_URL = 'https://date.nager.at/api/v3';
 
 export function createHolidaysClient({ maxRetries = 2, retryDelayMs = 350, adapter } = {}) {
-  const instance = axios.create({
+  return createHttpClient({
     baseURL: NAGER_BASE_URL,
     timeout: 6000,
-    headers: { Accept: 'application/json' },
-    ...(adapter ? { adapter } : {})
-  });
-
-  // Interceptor de petición: marca de tiempo para auditoría de latencia
-  instance.interceptors.request.use((config) => {
-    config.metadata = { startTime: Date.now() };
-    return config;
-  });
-
-  // Interceptor de respuesta: mide latencia y reintenta fallos transitorios (red / 5xx)
-  instance.interceptors.response.use(
-    (response) => {
-      if (response.config?.metadata?.startTime) {
-        response.durationMs = Date.now() - response.config.metadata.startTime;
-      }
-      return response;
-    },
-    async (error) => {
-      // Nunca reintentar si la petición fue cancelada con AbortController
-      if (axios.isCancel(error) || error?.code === 'ERR_CANCELED' || error?.name === 'CanceledError') {
-        const canceled = new Error('Solicitud cancelada por nueva consulta.');
-        canceled.code = 'ERR_CANCELED';
-        canceled.isCanceled = true;
-        return Promise.reject(canceled);
-      }
-
-      const config = error?.config;
-      const status = error?.response?.status || 0;
-      const isRetryable = !error?.response || status >= 500 || status === 429;
-
-      if (config && isRetryable) {
-        config.__retryCount = (config.__retryCount || 0) + 1;
-        if (config.__retryCount <= maxRetries) {
-          if (retryDelayMs > 0) {
-            await new Promise((resolve) => setTimeout(resolve, retryDelayMs * config.__retryCount));
-          }
-          return instance(config);
-        }
-      }
-
+    maxRetries,
+    retryDelayMs,
+    cancelMessage: 'Solicitud cancelada por nueva consulta.',
+    normalizeError: (error) => {
       const normalized = new Error(
         error?.response?.data?.message || error?.message || 'Error al consultar API de feriados'
       );
-      normalized.status = status;
-      normalized.retries = config?.__retryCount || 0;
-      return Promise.reject(normalized);
-    }
-  );
-
-  return instance;
+      normalized.status = error?.response?.status || 0;
+      normalized.retries = error?.config?.__retryCount || 0;
+      return normalized;
+    },
+    adapter
+  });
 }
 
 export const holidaysHttpClient = createHolidaysClient();
